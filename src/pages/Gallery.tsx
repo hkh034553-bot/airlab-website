@@ -1,14 +1,13 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { X, Maximize2, ChevronLeft, ChevronRight, LayoutGrid, Sparkles } from 'lucide-react'
 import type { GalleryItem, PerformerItem } from '../types/data'
 import { extractPerformerPhotos, normalizeDbPerformers } from '../lib/performers'
 import { fetchCollection, readCachedCollection } from '../lib/contentFetch'
 import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 import OptimizedTiltCard from '@/components/ui/optimized-tilt-card'
 import { ZoomParallax } from '@/components/ui/zoom-parallax'
-import { cn } from '@/lib/utils'
 
 const GALLERY_FILTERS = ['All', 'Events', 'Session', 'Mentoring', 'Lab'] as const
 type GalleryFilter = (typeof GALLERY_FILTERS)[number]
@@ -144,6 +143,7 @@ export default function Gallery() {
     () => readCachedCollection<GalleryItem>('gallery').length === 0 && readCachedCollection<PerformerItem>('performers').length === 0
   )
   const [activeFilter, setActiveFilter] = useState<GalleryFilter>('All')
+  const [viewMode, setViewMode] = useState<'parallax' | 'grid'>('parallax')
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [loadedKeys, setLoadedKeys] = useState<Record<string, boolean>>({})
 
@@ -170,12 +170,46 @@ export default function Gallery() {
     }
   }, [])
 
-  const galleryCards = useMemo(() => expandGalleryItems(galleryItems), [galleryItems])
+  const galleryCards = useMemo(() => {
+    const expanded = expandGalleryItems(galleryItems)
+    const seen = new Set<string>()
+    return expanded.filter(card => {
+      const normalizedUrl = card.url.trim().toLowerCase()
+      if (seen.has(normalizedUrl)) return false
+      seen.add(normalizedUrl)
+      return true
+    })
+  }, [galleryItems])
+
   const performerCards = useMemo(() => expandPerformerItems(performersList), [performersList])
-  const allCards = useMemo(
-    () => [...galleryCards, ...performerCards],
-    [galleryCards, performerCards]
-  )
+
+  const allCards = useMemo(() => {
+    const seen = new Set<string>()
+    const combined: GalleryPhotoCard[] = []
+    for (const card of [...galleryCards, ...performerCards]) {
+      const normalizedUrl = card.url.trim().toLowerCase()
+      if (seen.has(normalizedUrl)) continue
+      seen.add(normalizedUrl)
+      combined.push(card)
+    }
+    return combined
+  }, [galleryCards, performerCards])
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<GalleryFilter, number> = {
+      All: allCards.length,
+      Events: 0,
+      Session: 0,
+      Mentoring: 0,
+      Lab: 0,
+    }
+    for (const card of galleryCards) {
+      if (card.cat in counts) {
+        counts[card.cat as GalleryCategory] += 1
+      }
+    }
+    return counts
+  }, [allCards.length, galleryCards])
 
   const filteredCards = useMemo(() => {
     if (activeFilter === 'All') return allCards
@@ -192,6 +226,8 @@ export default function Gallery() {
       })),
     [filteredCards]
   )
+
+  const canShowParallax = !loading && parallaxImages.length >= 2 && viewMode === 'parallax'
 
   const selectedCard = selectedIndex !== null ? filteredCards[selectedIndex] ?? null : null
 
@@ -235,12 +271,14 @@ export default function Gallery() {
         description="Moments from workshops, research sprints, mentoring sessions, and lab milestones."
       />
 
-      <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
-        {/* Category Filter Pills */}
-        <div className="mb-10 text-left">
-          <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xs w-fit">
+      {/* Sticky Category & View Control Bar */}
+      <div className="sticky top-[72px] z-30 w-full bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[var(--border-hairline)]">
+        <div className="py-3 px-4 sm:px-8 max-w-[1240px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          {/* Category Filter Pills */}
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xs w-fit">
             {GALLERY_FILTERS.map(filter => {
               const isActive = activeFilter === filter
+              const count = categoryCounts[filter]
               return (
                 <button
                   key={filter}
@@ -249,7 +287,7 @@ export default function Gallery() {
                     setActiveFilter(filter)
                     setSelectedIndex(null)
                   }}
-                  className={`relative px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none ${
+                  className={`relative px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none inline-flex items-center gap-1.5 ${
                     isActive
                       ? 'text-white'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -263,39 +301,78 @@ export default function Gallery() {
                     />
                   )}
                   <span className="relative z-10">{filter}</span>
+                  {!loading && (
+                    <span
+                      className={`relative z-10 text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none ${
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-[var(--border-hairline)]/60 text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
                 </button>
               )
             })}
           </div>
+
+          {/* Parallax / Grid View Toggle (shown only when category has 2+ photos) */}
+          {!loading && parallaxImages.length >= 2 && (
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
+              <button
+                type="button"
+                onClick={() => setViewMode('parallax')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                  viewMode === 'parallax'
+                    ? 'bg-[var(--ink-dark)] text-white shadow-2xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Parallax</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-[var(--ink-dark)] text-white shadow-2xs'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Grid</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Zoom Parallax Showcase (automatically adjusts for category image count & skips when empty) */}
-      {!loading && parallaxImages.length > 0 && (
-        <section className="relative w-full mb-16">
-          <div className="relative flex py-6 items-center justify-center overflow-hidden">
-            <div
-              aria-hidden="true"
-              className={cn(
-                'pointer-events-none absolute -top-1/2 left-1/2 h-[80vmin] w-[80vmin] -translate-x-1/2 rounded-full',
-                'bg-[radial-gradient(ellipse_at_center,--theme(--color-foreground/.08),transparent_50%)]',
-                'blur-[30px]'
-              )}
-            />
-            <p className="text-center text-xs sm:text-sm font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-              Scroll Down for {activeFilter === 'All' ? 'Lab' : activeFilter} Zoom Parallax
-            </p>
-          </div>
+      {/* Zoom Parallax Showcase (tailored to 2–7 images; cleanly skipped when empty or single-photo) */}
+      {canShowParallax && (
+        <section className="relative w-full border-b border-[var(--border-hairline)]">
           <ZoomParallax
-            key={activeFilter}
+            key={`${activeFilter}-${parallaxImages.length}`}
             images={parallaxImages}
+            sectionLabel={activeFilter === 'All' ? 'All Highlights' : activeFilter}
             onImageClick={idx => setSelectedIndex(idx)}
           />
         </section>
       )}
 
       {/* Image Grid / Empty Category State */}
-      <div className="px-4 sm:px-8 max-w-[1240px] mx-auto">
+      <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
+        {canShowParallax && filteredCards.length > 0 && (
+          <div className="mb-6 flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+            <h2 className="font-head text-lg sm:text-xl font-semibold text-[var(--text-primary)]">
+              {activeFilter === 'All' ? 'All Gallery Photos' : `${activeFilter} Photos`}
+            </h2>
+            <span className="text-xs font-medium text-[var(--text-muted)]">
+              {filteredCards.length} {filteredCards.length === 1 ? 'item' : 'items'}
+            </span>
+          </div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 grid-flow-dense auto-rows-[300px] gap-6 text-left">
           {loading ? (
             Array.from({ length: 6 }).map((_, idx) => (
