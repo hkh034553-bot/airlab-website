@@ -1,18 +1,63 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Maximize2, ChevronLeft, ChevronRight, LayoutGrid, Sparkles } from 'lucide-react'
+import {
+  X,
+  Maximize2,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  Sparkles,
+  ArrowLeft,
+} from 'lucide-react'
 import type { GalleryItem, PerformerItem } from '../types/data'
 import { extractPerformerPhotos, normalizeDbPerformers } from '../lib/performers'
 import { fetchCollection, readCachedCollection } from '../lib/contentFetch'
 import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 import OptimizedTiltCard from '@/components/ui/optimized-tilt-card'
 import { GalleryShowcase } from '@/components/ui/gallery-showcase'
+import {
+  GallerySectionsIntro,
+  type GallerySectionPreview,
+} from '@/components/ui/gallery-sections-intro'
 
-const GALLERY_FILTERS = ['All', 'Events', 'Session', 'Mentoring', 'Lab'] as const
-type GalleryFilter = (typeof GALLERY_FILTERS)[number]
-type GalleryCategory = Exclude<GalleryFilter, 'All'>
+type GalleryCategory = 'Events' | 'Session' | 'Mentoring' | 'Lab'
+type GallerySectionId = GalleryCategory | 'Performer of the Month' | 'All'
 type GalleryCardBadge = GalleryCategory | 'Performer of the Month'
+
+const SECTION_META: Record<
+  Exclude<GallerySectionId, 'All'>,
+  { label: string; description: string }
+> = {
+  Events: {
+    label: 'Events',
+    description: 'Campus visits, conferences, ceremonies, and major AIR Lab milestones.',
+  },
+  Session: {
+    label: 'Sessions',
+    description: 'Hands-on workshops, research sprints, and student technical sessions.',
+  },
+  Mentoring: {
+    label: 'Mentoring',
+    description: 'Academic reviews, research syncs, and faculty-student mentorship.',
+  },
+  Lab: {
+    label: 'Lab Life',
+    description: 'Inside AIR Lab workstations, hardware setups, and daily collaboration.',
+  },
+  'Performer of the Month': {
+    label: 'Performer of the Month',
+    description: 'Spotlight celebrations honoring monthly research excellence.',
+  },
+}
+
+const SECTION_ORDER: Array<Exclude<GallerySectionId, 'All'>> = [
+  'Events',
+  'Session',
+  'Mentoring',
+  'Lab',
+  'Performer of the Month',
+]
 
 const BENTO_SPANS = [
   'sm:col-span-2',
@@ -53,7 +98,16 @@ function normalizeGalleryCategory(cat?: string, title?: string): GalleryCategory
   if (c === 'session' || c.includes('session') || c.includes('sprint') || c.includes('student')) {
     return 'Session'
   }
-  if (c === 'mentoring' || c.includes('mentor') || c.includes('academic') || c.includes('review') || c.includes('sync') || t.includes('mentor') || t.includes('review') || t.includes('sync')) {
+  if (
+    c === 'mentoring' ||
+    c.includes('mentor') ||
+    c.includes('academic') ||
+    c.includes('review') ||
+    c.includes('sync') ||
+    t.includes('mentor') ||
+    t.includes('review') ||
+    t.includes('sync')
+  ) {
     return 'Mentoring'
   }
   if (c === 'laboratory' || c.includes('lab') || c.includes('compute') || c.includes('hardware')) {
@@ -66,11 +120,12 @@ function expandGalleryItems(items: GalleryItem[]): GalleryPhotoCard[] {
   const cards: GalleryPhotoCard[] = []
   for (const item of items) {
     const cat = normalizeGalleryCategory(item.cat, item.title)
-    const rawPhotos = Array.isArray(item.images) && item.images.length > 0
-      ? item.images
-      : item.url
-        ? [item.url]
-        : []
+    const rawPhotos =
+      Array.isArray(item.images) && item.images.length > 0
+        ? item.images
+        : item.url
+          ? [item.url]
+          : []
 
     const normalized = rawPhotos
       .map(entry => {
@@ -116,8 +171,7 @@ function expandPerformerItems(performers: PerformerItem[]): GalleryPhotoCard[] {
       seenUrls.add(photo.url)
 
       const caption = (photo.caption || '').trim() || awardTitle || achievement
-      const description =
-        achievement && achievement !== caption ? achievement : undefined
+      const description = achievement && achievement !== caption ? achievement : undefined
 
       cards.push({
         key: `pom-${p._id || p.id || pIdx}-${idx}`,
@@ -135,14 +189,19 @@ function expandPerformerItems(performers: PerformerItem[]): GalleryPhotoCard[] {
 }
 
 export default function Gallery() {
-  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() => readCachedCollection<GalleryItem>('gallery'))
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() =>
+    readCachedCollection<GalleryItem>('gallery')
+  )
   const [performersList, setPerformersList] = useState<PerformerItem[]>(() =>
     normalizeDbPerformers(readCachedCollection<PerformerItem>('performers'))
   )
   const [loading, setLoading] = useState<boolean>(
-    () => readCachedCollection<GalleryItem>('gallery').length === 0 && readCachedCollection<PerformerItem>('performers').length === 0
+    () =>
+      readCachedCollection<GalleryItem>('gallery').length === 0 &&
+      readCachedCollection<PerformerItem>('performers').length === 0
   )
-  const [activeFilter, setActiveFilter] = useState<GalleryFilter>('All')
+  // null = Animated Gallery Sections Lobby; string = viewing a specific populated section (or 'All')
+  const [activeSection, setActiveSection] = useState<GallerySectionId | null>(null)
   const [viewMode, setViewMode] = useState<'showcase' | 'grid'>('showcase')
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [loadedKeys, setLoadedKeys] = useState<Record<string, boolean>>({})
@@ -170,51 +229,50 @@ export default function Gallery() {
     }
   }, [])
 
-  const galleryCards = useMemo(() => {
-    const expanded = expandGalleryItems(galleryItems)
-    const seen = new Set<string>()
-    return expanded.filter(card => {
-      const normalizedUrl = card.url.trim().toLowerCase()
-      if (seen.has(normalizedUrl)) return false
-      seen.add(normalizedUrl)
-      return true
-    })
-  }, [galleryItems])
-
-  const performerCards = useMemo(() => expandPerformerItems(performersList), [performersList])
-
+  // Deduplicate photos across gallery + performers so no image repeats
   const allCards = useMemo(() => {
+    const galleryExpanded = expandGalleryItems(galleryItems)
+    const performerExpanded = expandPerformerItems(performersList)
     const seen = new Set<string>()
     const combined: GalleryPhotoCard[] = []
-    for (const card of [...galleryCards, ...performerCards]) {
+
+    for (const card of [...galleryExpanded, ...performerExpanded]) {
       const normalizedUrl = card.url.trim().toLowerCase()
       if (seen.has(normalizedUrl)) continue
       seen.add(normalizedUrl)
       combined.push(card)
     }
     return combined
-  }, [galleryCards, performerCards])
+  }, [galleryItems, performersList])
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<GalleryFilter, number> = {
-      All: allCards.length,
-      Events: 0,
-      Session: 0,
-      Mentoring: 0,
-      Lab: 0,
+  // Group into non-empty sections only (empty sections are discarded)
+  const populatedSections = useMemo<GallerySectionPreview[]>(() => {
+    const grouped = new Map<Exclude<GallerySectionId, 'All'>, GalleryPhotoCard[]>()
+    for (const card of allCards) {
+      const list = grouped.get(card.cat) ?? []
+      list.push(card)
+      grouped.set(card.cat, list)
     }
-    for (const card of galleryCards) {
-      if (card.cat in counts) {
-        counts[card.cat as GalleryCategory] += 1
+
+    return SECTION_ORDER.filter(id => (grouped.get(id)?.length ?? 0) > 0).map(id => {
+      const cards = grouped.get(id) ?? []
+      return {
+        id,
+        label: SECTION_META[id].label,
+        description: SECTION_META[id].description,
+        count: cards.length,
+        previewImages: cards.slice(0, 3).map(c => ({
+          src: c.url,
+          alt: c.caption || c.title,
+        })),
       }
-    }
-    return counts
-  }, [allCards.length, galleryCards])
+    })
+  }, [allCards])
 
   const filteredCards = useMemo(() => {
-    if (activeFilter === 'All') return allCards
-    return galleryCards.filter(card => card.cat === activeFilter)
-  }, [allCards, galleryCards, activeFilter])
+    if (!activeSection || activeSection === 'All') return allCards
+    return allCards.filter(card => card.cat === activeSection)
+  }, [allCards, activeSection])
 
   const showcaseItems = useMemo(
     () =>
@@ -230,7 +288,11 @@ export default function Gallery() {
     [filteredCards]
   )
 
-  const canShowShowcase = !loading && showcaseItems.length > 0 && viewMode === 'showcase'
+  const handleSelectSection = useCallback((sectionId: GallerySectionId | null) => {
+    setActiveSection(sectionId)
+    setSelectedIndex(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
 
   const selectedCard = selectedIndex !== null ? filteredCards[selectedIndex] ?? null : null
 
@@ -267,6 +329,16 @@ export default function Gallery() {
     }
   }, [selectedIndex, goPrev, goNext])
 
+  const activeSectionLabel =
+    activeSection === 'All'
+      ? 'All Gallery Photos'
+      : activeSection
+        ? SECTION_META[activeSection].label
+        : ''
+
+  const canShowShowcase =
+    Boolean(activeSection) && !loading && showcaseItems.length > 0 && viewMode === 'showcase'
+
   return (
     <div className="min-h-screen pb-28 relative font-sans text-[var(--text-primary)]">
       <PageHeaderBanner
@@ -274,179 +346,245 @@ export default function Gallery() {
         description="Moments from workshops, research sprints, mentoring sessions, and lab milestones."
       />
 
-      {/* Sticky Category & View Control Bar */}
-      <div className="sticky top-[72px] z-30 w-full bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[var(--border-hairline)]">
-        <div className="py-3 px-4 sm:px-8 max-w-[1240px] mx-auto flex flex-wrap items-center justify-between gap-3">
-          {/* Category Filter Pills */}
-          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xs w-fit">
-            {GALLERY_FILTERS.map(filter => {
-              const isActive = activeFilter === filter
-              const count = categoryCounts[filter]
-              return (
-                <button
-                  key={filter}
-                  type="button"
-                  onClick={() => {
-                    setActiveFilter(filter)
-                    setSelectedIndex(null)
-                  }}
-                  className={`relative px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none inline-flex items-center gap-1.5 ${
-                    isActive
-                      ? 'text-white'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="galleryActiveFilterPill"
-                      className="absolute inset-0 rounded-full bg-[var(--accent-orange)] shadow-xs"
-                      transition={{ type: 'spring', stiffness: 480, damping: 34 }}
-                    />
-                  )}
-                  <span className="relative z-10">{filter}</span>
-                  {!loading && (
-                    <span
-                      className={`relative z-10 text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none ${
-                        isActive
-                          ? 'bg-white/20 text-white'
-                          : 'bg-[var(--border-hairline)]/60 text-[var(--text-muted)]'
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-
-          {/* Showcase / Grid View Toggle */}
-          {!loading && showcaseItems.length > 0 && (
-            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
-              <button
-                type="button"
-                onClick={() => setViewMode('showcase')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                  viewMode === 'showcase'
-                    ? 'bg-[var(--ink-dark)] text-white shadow-2xs'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Showcase</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                  viewMode === 'grid'
-                    ? 'bg-[var(--ink-dark)] text-white shadow-2xs'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>Grid</span>
-              </button>
-            </div>
-          )}
+      {loading ? (
+        <div className="pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="h-[320px] sm:h-[360px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] animate-pulse"
+            />
+          ))}
         </div>
-      </div>
-
-      {/* Interactive 3D Fanned Opening Showcase (automatically skips when category is empty) */}
-      {canShowShowcase && (
-        <GalleryShowcase
-          key={`${activeFilter}-${showcaseItems.length}`}
-          items={showcaseItems}
-          onOpenLightbox={idx => setSelectedIndex(idx)}
-        />
-      )}
-
-      {/* Image Grid / Empty Category State */}
-      <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
-        {canShowShowcase && filteredCards.length > 0 && (
-          <div className="mb-6 flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
-            <h2 className="font-head text-lg sm:text-xl font-semibold text-[var(--text-primary)]">
-              {activeFilter === 'All' ? 'All Gallery Photos' : `${activeFilter} Photos`}
-            </h2>
-            <span className="text-xs font-medium text-[var(--text-muted)]">
-              {filteredCards.length} {filteredCards.length === 1 ? 'item' : 'items'}
-            </span>
+      ) : populatedSections.length === 0 ? (
+        <div className="pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
+          <div className="text-center py-20 border border-dashed border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            <p className="text-sm font-sans text-[var(--text-muted)]">
+              No gallery photos published yet.
+            </p>
           </div>
-        )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 grid-flow-dense auto-rows-[300px] gap-6 text-left">
-          {loading ? (
-            Array.from({ length: 6 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-full rounded-none border border-[var(--border-hairline)] bg-[var(--bg-surface)] animate-pulse"
-              />
-            ))
-          ) : filteredCards.length === 0 ? (
-            <div className="col-span-full text-center py-20 border border-dashed border-[var(--border-hairline)] rounded-none bg-[var(--bg-surface)]">
-              <p className="text-sm font-sans text-[var(--text-muted)]">
-                {allCards.length === 0
-                  ? 'No gallery photos published yet.'
-                  : 'No media items found in this category.'}
-              </p>
-            </div>
+        </div>
+      ) : (
+        <AnimatePresence mode="wait">
+          {activeSection === null ? (
+            /* ── STAGE 1: ANIMATED GALLERY SECTIONS LOBBY ── */
+            <GallerySectionsIntro
+              key="sections-lobby"
+              sections={populatedSections}
+              totalPhotos={allCards.length}
+              onSelectSection={id => handleSelectSection(id as GallerySectionId)}
+              onViewAll={() => handleSelectSection('All')}
+            />
           ) : (
-            filteredCards.map((card, i) => {
-              const isLoaded = Boolean(loadedKeys[card.key])
-              const isPriority = i < 4
-              return (
-                <div
-                  key={card.key}
-                  className={`${card.span || BENTO_SPANS[i % BENTO_SPANS.length]} h-full`}
-                >
-                  <OptimizedTiltCard
-                    onClick={() => setSelectedIndex(i)}
-                    className="h-full rounded-none border border-[var(--border-hairline)] bg-[var(--bg-surface)] cursor-pointer shadow-sm hover:border-[var(--accent-orange)]/50 hover:shadow-lg transition-colors duration-300"
-                    style={{ transitionDelay: `${i * 30}ms` }}
-                  >
-                    {!isLoaded && (
-                      <div className="absolute inset-0 bg-[var(--surface-alt)] animate-pulse pointer-events-none" />
-                    )}
-                    <img
-                      src={card.url}
-                      alt={card.caption || card.title}
-                      onLoad={() => setLoadedKeys(prev => (prev[card.key] ? prev : { ...prev, [card.key]: true }))}
-                      onError={() => setLoadedKeys(prev => (prev[card.key] ? prev : { ...prev, [card.key]: true }))}
-                      className={`w-full h-full object-cover group-hover:scale-105 transition-[transform,opacity] duration-500 ${
-                        isLoaded ? 'opacity-100' : 'opacity-0'
-                      }`}
-                      loading={isPriority ? 'eager' : 'lazy'}
-                      fetchPriority={isPriority ? 'high' : 'auto'}
-                      decoding="async"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
+            /* ── STAGE 2: INSIDE SELECTED SECTION ── */
+            <motion.div
+              key={`section-${activeSection}`}
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {/* Sticky Back + Populated Sections Switcher + View Mode Bar */}
+              <div className="sticky top-[72px] z-30 w-full bg-[var(--bg-page)]/92 backdrop-blur-md border-b border-[var(--border-hairline)]">
+                <div className="py-3 px-4 sm:px-8 max-w-[1240px] mx-auto flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSection(null)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--bg-surface)] hover:bg-[var(--ink-dark)] text-[var(--text-primary)] hover:text-white border border-[var(--border-hairline)] text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Sections</span>
+                    </button>
 
-                    <div className="absolute top-4 left-4 pointer-events-none">
-                      <span className="px-3 py-1 rounded-full bg-black/55 text-white text-[11px] font-semibold backdrop-blur-sm border border-white/15">
-                        {card.cat}
-                      </span>
-                    </div>
-
-                    <div className="absolute top-4 right-4 pointer-events-none">
-                      <span className="p-2 rounded-full bg-black/60 text-white backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center shadow-xs">
-                        <Maximize2 className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-
-                    <div className="absolute bottom-5 left-5 right-5 pointer-events-none">
-                      <h3 className="text-base sm:text-lg font-semibold font-head text-white leading-tight mb-1">
-                        {card.title}
-                      </h3>
-                      {card.caption && (
-                        <p className="text-xs text-white/80 line-clamp-1">{card.caption}</p>
+                    {/* Only non-empty sections (+ All when multiple sections exist) */}
+                    <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xs w-fit">
+                      {populatedSections.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleSelectSection('All')}
+                          className={`relative px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none inline-flex items-center gap-1.5 ${
+                            activeSection === 'All'
+                              ? 'text-white'
+                              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {activeSection === 'All' && (
+                            <motion.span
+                              layoutId="galleryActiveSectionPill"
+                              className="absolute inset-0 rounded-full bg-[var(--accent-orange)] shadow-xs"
+                              transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+                            />
+                          )}
+                          <span className="relative z-10">All</span>
+                          <span
+                            className={`relative z-10 text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none ${
+                              activeSection === 'All'
+                                ? 'bg-white/20 text-white'
+                                : 'bg-[var(--border-hairline)]/60 text-[var(--text-muted)]'
+                            }`}
+                          >
+                            {allCards.length}
+                          </span>
+                        </button>
                       )}
+
+                      {populatedSections.map(sec => {
+                        const isActive = activeSection === sec.id
+                        return (
+                          <button
+                            key={sec.id}
+                            type="button"
+                            onClick={() => handleSelectSection(sec.id as GallerySectionId)}
+                            className={`relative px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer select-none inline-flex items-center gap-1.5 ${
+                              isActive
+                                ? 'text-white'
+                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {isActive && (
+                              <motion.span
+                                layoutId="galleryActiveSectionPill"
+                                className="absolute inset-0 rounded-full bg-[var(--accent-orange)] shadow-xs"
+                                transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+                              />
+                            )}
+                            <span className="relative z-10">{sec.label}</span>
+                            <span
+                              className={`relative z-10 text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none ${
+                                isActive
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-[var(--border-hairline)]/60 text-[var(--text-muted)]'
+                              }`}
+                            >
+                              {sec.count}
+                            </span>
+                          </button>
+                        )
+                      })}
                     </div>
-                  </OptimizedTiltCard>
+                  </div>
+
+                  {/* Showcase / Grid View Toggle */}
+                  {showcaseItems.length > 0 && (
+                    <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
+                      <button
+                        type="button"
+                        onClick={() => setViewMode('showcase')}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                          viewMode === 'showcase'
+                            ? 'bg-[var(--ink-dark)] text-white shadow-2xs'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Showcase</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode('grid')}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                          viewMode === 'grid'
+                            ? 'bg-[var(--ink-dark)] text-white shadow-2xs'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <LayoutGrid className="w-3.5 h-3.5" />
+                        <span>Grid</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )
-            })
+              </div>
+
+              {/* Interactive 3D Fanned Spotlight Showcase */}
+              {canShowShowcase && (
+                <GalleryShowcase
+                  key={`${activeSection}-${showcaseItems.length}`}
+                  items={showcaseItems}
+                  onOpenLightbox={idx => setSelectedIndex(idx)}
+                />
+              )}
+
+              {/* Section Photo Grid */}
+              <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
+                <div className="mb-6 flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+                  <h2 className="font-head text-lg sm:text-xl font-semibold text-[var(--text-primary)]">
+                    {activeSectionLabel}
+                  </h2>
+                  <span className="text-xs font-medium text-[var(--text-muted)]">
+                    {filteredCards.length} {filteredCards.length === 1 ? 'photo' : 'photos'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 grid-flow-dense auto-rows-[300px] gap-6 text-left">
+                  {filteredCards.map((card, i) => {
+                    const isLoaded = Boolean(loadedKeys[card.key])
+                    const isPriority = i < 4
+                    return (
+                      <div
+                        key={card.key}
+                        className={`${card.span || BENTO_SPANS[i % BENTO_SPANS.length]} h-full`}
+                      >
+                        <OptimizedTiltCard
+                          onClick={() => setSelectedIndex(i)}
+                          className="h-full rounded-none border border-[var(--border-hairline)] bg-[var(--bg-surface)] cursor-pointer shadow-sm hover:border-[var(--accent-orange)]/50 hover:shadow-lg transition-colors duration-300"
+                          style={{ transitionDelay: `${i * 30}ms` }}
+                        >
+                          {!isLoaded && (
+                            <div className="absolute inset-0 bg-[var(--surface-alt)] animate-pulse pointer-events-none" />
+                          )}
+                          <img
+                            src={card.url}
+                            alt={card.caption || card.title}
+                            onLoad={() =>
+                              setLoadedKeys(prev =>
+                                prev[card.key] ? prev : { ...prev, [card.key]: true }
+                              )
+                            }
+                            onError={() =>
+                              setLoadedKeys(prev =>
+                                prev[card.key] ? prev : { ...prev, [card.key]: true }
+                              )
+                            }
+                            className={`w-full h-full object-cover group-hover:scale-105 transition-[transform,opacity] duration-500 ${
+                              isLoaded ? 'opacity-100' : 'opacity-0'
+                            }`}
+                            loading={isPriority ? 'eager' : 'lazy'}
+                            fetchPriority={isPriority ? 'high' : 'auto'}
+                            decoding="async"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
+
+                          <div className="absolute top-4 left-4 pointer-events-none">
+                            <span className="px-3 py-1 rounded-full bg-black/55 text-white text-[11px] font-semibold backdrop-blur-sm border border-white/15">
+                              {card.cat}
+                            </span>
+                          </div>
+
+                          <div className="absolute top-4 right-4 pointer-events-none">
+                            <span className="p-2 rounded-full bg-black/60 text-white backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center shadow-xs">
+                              <Maximize2 className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
+
+                          <div className="absolute bottom-5 left-5 right-5 pointer-events-none">
+                            <h3 className="text-base sm:text-lg font-semibold font-head text-white leading-tight mb-1">
+                              {card.title}
+                            </h3>
+                            {card.caption && (
+                              <p className="text-xs text-white/80 line-clamp-1">{card.caption}</p>
+                            )}
+                          </div>
+                        </OptimizedTiltCard>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </motion.div>
           )}
-        </div>
-      </div>
+        </AnimatePresence>
+      )}
 
       {/* Lightbox Modal rendered via Portal */}
       {typeof document !== 'undefined' &&
