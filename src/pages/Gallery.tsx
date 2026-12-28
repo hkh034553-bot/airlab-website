@@ -7,7 +7,7 @@ import { extractPerformerPhotos, normalizeDbPerformers } from '../lib/performers
 import { fetchCollection, readCachedCollection } from '../lib/contentFetch'
 import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 import OptimizedTiltCard from '@/components/ui/optimized-tilt-card'
-import { ZoomParallax } from '@/components/ui/zoom-parallax'
+import { GalleryShowcase } from '@/components/ui/gallery-showcase'
 
 const GALLERY_FILTERS = ['All', 'Events', 'Session', 'Mentoring', 'Lab'] as const
 type GalleryFilter = (typeof GALLERY_FILTERS)[number]
@@ -143,7 +143,7 @@ export default function Gallery() {
     () => readCachedCollection<GalleryItem>('gallery').length === 0 && readCachedCollection<PerformerItem>('performers').length === 0
   )
   const [activeFilter, setActiveFilter] = useState<GalleryFilter>('All')
-  const [viewMode, setViewMode] = useState<'parallax' | 'grid'>('parallax')
+  const [viewMode, setViewMode] = useState<'showcase' | 'grid'>('showcase')
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [loadedKeys, setLoadedKeys] = useState<Record<string, boolean>>({})
 
@@ -216,18 +216,21 @@ export default function Gallery() {
     return galleryCards.filter(card => card.cat === activeFilter)
   }, [allCards, galleryCards, activeFilter])
 
-  const parallaxImages = useMemo(
+  const showcaseItems = useMemo(
     () =>
-      filteredCards.slice(0, 7).map(card => ({
+      filteredCards.slice(0, 10).map(card => ({
+        key: card.key,
         src: card.url,
         alt: card.caption || card.title,
         title: card.title,
         category: card.cat,
+        caption: card.caption,
+        date: card.date,
       })),
     [filteredCards]
   )
 
-  const canShowParallax = !loading && parallaxImages.length >= 2 && viewMode === 'parallax'
+  const canShowShowcase = !loading && showcaseItems.length > 0 && viewMode === 'showcase'
 
   const selectedCard = selectedIndex !== null ? filteredCards[selectedIndex] ?? null : null
 
@@ -317,20 +320,20 @@ export default function Gallery() {
             })}
           </div>
 
-          {/* Parallax / Grid View Toggle (shown only when category has 2+ photos) */}
-          {!loading && parallaxImages.length >= 2 && (
+          {/* Showcase / Grid View Toggle */}
+          {!loading && showcaseItems.length > 0 && (
             <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
               <button
                 type="button"
-                onClick={() => setViewMode('parallax')}
+                onClick={() => setViewMode('showcase')}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                  viewMode === 'parallax'
+                  viewMode === 'showcase'
                     ? 'bg-[var(--ink-dark)] text-white shadow-2xs'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Parallax</span>
+                <span>Showcase</span>
               </button>
               <button
                 type="button"
@@ -349,21 +352,18 @@ export default function Gallery() {
         </div>
       </div>
 
-      {/* Zoom Parallax Showcase (tailored to 2–7 images; cleanly skipped when empty or single-photo) */}
-      {canShowParallax && (
-        <section className="relative w-full border-b border-[var(--border-hairline)]">
-          <ZoomParallax
-            key={`${activeFilter}-${parallaxImages.length}`}
-            images={parallaxImages}
-            sectionLabel={activeFilter === 'All' ? 'All Highlights' : activeFilter}
-            onImageClick={idx => setSelectedIndex(idx)}
-          />
-        </section>
+      {/* Interactive 3D Fanned Opening Showcase (automatically skips when category is empty) */}
+      {canShowShowcase && (
+        <GalleryShowcase
+          key={`${activeFilter}-${showcaseItems.length}`}
+          items={showcaseItems}
+          onOpenLightbox={idx => setSelectedIndex(idx)}
+        />
       )}
 
       {/* Image Grid / Empty Category State */}
       <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
-        {canShowParallax && filteredCards.length > 0 && (
+        {canShowShowcase && filteredCards.length > 0 && (
           <div className="mb-6 flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
             <h2 className="font-head text-lg sm:text-xl font-semibold text-[var(--text-primary)]">
               {activeFilter === 'All' ? 'All Gallery Photos' : `${activeFilter} Photos`}
