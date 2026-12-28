@@ -5,6 +5,7 @@ import { fetchCollection, readCachedCollection } from '../lib/contentFetch'
 import { getFacultyPriority } from '../lib/utils'
 import { safeHref } from '../lib/safeUrl'
 import type { Grant } from '../types/data'
+import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 import TitleReveal from '../components/ui/TitleReveal'
 import BlurReveal from '../components/ui/blur-reveal'
 import PlaceholderBadge from '../components/ui/PlaceholderBadge'
@@ -164,18 +165,14 @@ export default function Grants() {
   }, [grants])
 
   return (
-    <div className="min-h-screen pt-16 sm:pt-24 pb-28 px-4 sm:px-8 max-w-[1320px] mx-auto relative font-sans text-[var(--text-primary)]">
-      {/* Header */}
-      <div className="mb-14 text-left max-w-3xl">
-        <TitleReveal
-          as="h1"
-          waitForPreloader
-          className="font-head font-semibold text-[var(--text-primary)] tracking-tight"
-        >
-          Research Grants
-        </TitleReveal>
-      </div>
+    <div className="min-h-screen pb-28 relative font-sans text-[var(--text-primary)]">
+      <PageHeaderBanner
+        title="Research Grants"
+        description="Sponsored research funding, national initiatives, and academic collaborations."
+        maxWidthClass="max-w-[1320px]"
+      />
 
+      <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1320px] mx-auto">
       {/* Grants Cards (Generous 28px Rounded Stone Cards) */}
       <div className="space-y-8">
         <div className="space-y-8 text-left">
@@ -296,6 +293,7 @@ export default function Grants() {
             <p className="text-sm font-sans text-[var(--text-muted)]">No research grants published yet.</p>
           </div>
         )}
+      </div>
       </div>
     </div>
   )

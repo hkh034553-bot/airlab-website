@@ -16,7 +16,7 @@ import { getProjects } from '../lib/data'
 import { fetchCollection, readCachedCollection } from '../lib/contentFetch'
 import type { ProjectItem } from '../types/data'
 import { getProjectCover, DEFAULT_PROJECT_COVER } from '../lib/placeholders'
-import TitleReveal from '../components/ui/TitleReveal'
+import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 import OptimizedTiltCard from '@/components/ui/optimized-tilt-card'
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
@@ -290,18 +290,13 @@ export default function Projects() {
   }, [projectsData, activeArea, activeCategory, query])
 
   return (
-    <div className="min-h-screen pt-16 sm:pt-24 pb-28 px-4 sm:px-8 max-w-[1240px] mx-auto relative font-sans text-[var(--text-primary)]">
-      {/* ── Section Header ── */}
-      <div className="mb-14 text-left max-w-3xl">
-        <TitleReveal
-          as="h1"
-          waitForPreloader
-          className="text-3xl sm:text-5xl font-semibold text-[var(--text-primary)] tracking-tight leading-[1.1] font-head"
-        >
-          Project Catalog
-        </TitleReveal>
-      </div>
+    <div className="min-h-screen pb-28 relative font-sans text-[var(--text-primary)]">
+      <PageHeaderBanner
+        title="Project Catalog"
+        description="Applied AI, edge perception, cybersecurity, and real-world research systems."
+      />
 
+      <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
       {/* ── Category Filter Pills & Search ── */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-5 mb-8 pb-6 border-b border-[var(--border-hairline)]">
         {/* Category Pills (Old visible filters restored: All, Funded, Undergraduate, Postgraduate) */}
@@ -660,6 +655,7 @@ export default function Projects() {
           </AnimatePresence>,
           document.body
         )}
+      </div>
     </div>
   )
 }

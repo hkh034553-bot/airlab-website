@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Medal, Mail, FileText, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import SectionReveal from '../components/ui/SectionReveal'
-import TitleReveal from '../components/ui/TitleReveal'
+import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 import { TextReveal } from '../components/ui/cascade-text'
 import BlurReveal from '../components/ui/blur-reveal'
 import OptimizedTiltCard from '@/components/ui/optimized-tilt-card'
@@ -146,18 +146,13 @@ export default function Performers() {
     : '/team?tab=interns'
 
   return (
-    <div className="min-h-screen pt-6 sm:pt-10 pb-14 px-4 sm:px-8 max-w-[1240px] mx-auto relative font-sans text-[var(--text-primary)]">
-      {/* Compact Header */}
-      <div className="mb-6 text-left max-w-3xl">
-        <TitleReveal
-          as="h1"
-          waitForPreloader
-          className="font-head font-semibold text-2xl sm:text-4xl text-[var(--text-primary)] mb-2 tracking-tight"
-        >
-          Performer of the Month
-        </TitleReveal>
-      </div>
+    <div className="min-h-screen pb-14 relative font-sans text-[var(--text-primary)]">
+      <PageHeaderBanner
+        title="Performer of the Month"
+        description="Recognizing monthly research excellence, dedication, and milestones."
+      />
 
+      <div className="pt-8 sm:pt-10 px-4 sm:px-8 max-w-[1240px] mx-auto">
       {/* ── Performer Card or Placeholder ── */}
       {loading ? (
         <div className="text-center py-20 border border-dashed border-[var(--border-hairline)] rounded-none bg-[var(--bg-surface)] max-w-4xl mx-auto">
@@ -487,6 +482,7 @@ export default function Performers() {
           </OptimizedTiltCard>
         </SectionReveal>
       )}
+      </div>
     </div>
   )
 }

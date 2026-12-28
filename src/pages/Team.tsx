@@ -8,7 +8,7 @@ import { getMemberAvatar, DEFAULT_AVATAR } from '../lib/placeholders'
 import { normalizeLinkedInUrl } from '../lib/utils'
 import { fetchCollection, readCachedCollection } from '../lib/contentFetch'
 import { TeamMemberEntity } from '../entities/TeamMemberEntity'
-import TitleReveal from '../components/ui/TitleReveal'
+import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 import StudentApplicationModal from '../components/StudentApplicationModal'
 import OptimizedTiltCard from '@/components/ui/optimized-tilt-card'
 import { HoverDetailTooltip } from '@/components/ui/animated-tooltip'
@@ -297,18 +297,13 @@ export default function Team() {
   ]
 
   return (
-    <div className="min-h-screen pt-16 sm:pt-24 pb-28 px-6 max-w-[1240px] mx-auto relative font-sans text-[var(--text-primary)]">
-      {/* Header */}
-      <div className="mb-14 text-left max-w-3xl">
-        <TitleReveal
-          as="h1"
-          waitForPreloader
-          className="font-head font-semibold text-[var(--text-primary)] mb-4 tracking-tight"
-        >
-          LAB MEMBERS
-        </TitleReveal>
-      </div>
+    <div className="min-h-screen pb-28 relative font-sans text-[var(--text-primary)]">
+      <PageHeaderBanner
+        title="Lab Members"
+        description="Faculty leads, research interns, and alumni advancing AI at NED University."
+      />
 
+      <div className="pt-10 sm:pt-12 px-6 max-w-[1240px] mx-auto">
       {/* Tabs Control (Pill-shaped selectors) */}
       <div className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
         <div className="inline-flex items-center gap-1.5 p-1.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-full shadow-2xs w-fit">
@@ -709,6 +704,7 @@ export default function Team() {
           </AnimatePresence>,
           document.body
         )}
+      </div>
     </div>
   )
 }

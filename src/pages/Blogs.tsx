@@ -8,7 +8,7 @@ import {
   Tag,
   X,
 } from 'lucide-react'
-import TitleReveal from '../components/ui/TitleReveal'
+import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 import rawBlogs from '../data/blogs.json'
 import { fetchCollection, readCachedCollection } from '../lib/contentFetch'
 import { safeHref } from '../lib/safeUrl'
@@ -107,18 +107,13 @@ export default function Blogs() {
   }, [blogsData, searchQuery, selectedTag])
 
   return (
-    <div className="min-h-screen pt-16 sm:pt-24 pb-28 px-4 sm:px-8 max-w-[1240px] mx-auto relative font-sans text-[var(--text-primary)]">
-      {/* ── Section Header ── */}
-      <div className="mb-10 text-left max-w-3xl">
-        <TitleReveal
-          as="h1"
-          waitForPreloader
-          className="text-3xl sm:text-5xl font-semibold text-[var(--text-primary)] tracking-tight leading-[1.1] font-head"
-        >
-          Blogs
-        </TitleReveal>
-      </div>
+    <div className="min-h-screen pb-28 relative font-sans text-[var(--text-primary)]">
+      <PageHeaderBanner
+        title="Blogs"
+        description="Technical breakdowns, research notes, and stories from the lab."
+      />
 
+      <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
       {/* ── Search & Filter Controls ── */}
       <div className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-[var(--border-hairline)] pb-6 text-left">
         {/* Tag Pills */}
@@ -403,6 +398,7 @@ export default function Blogs() {
           </div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   )
 }

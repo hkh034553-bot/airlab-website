@@ -3,6 +3,7 @@ import { motion, useScroll, useSpring } from 'framer-motion'
 import TitleReveal from '../components/ui/TitleReveal'
 import BlurReveal from '../components/ui/blur-reveal'
 import OptimizedTiltCard from '@/components/ui/optimized-tilt-card'
+import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 
 const AIMS = [
   'Advance AI research in security, language, speech, and vision, with a focus on problems that matter locally.',
@@ -19,247 +20,271 @@ const OBJECTIVES = [
   'Collaborate with industry, government, and academia on locally driven problems.',
 ]
 
-/** Geometric SVG: Neural Research-to-Deployment Flow */
+/** Borderless SVG: Neural Research-to-Deployment Flow */
 function ResearchFlowVisual() {
   return (
-    <OptimizedTiltCard className="group relative w-full rounded-none bg-[var(--ink-dark)] border border-[var(--border-hairline)] hover:border-[var(--accent-orange)] hover:shadow-[0_20px_48px_rgba(123,44,191,0.22)] transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-center overflow-hidden shadow-xl">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-radial from-[#C77DFF]/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-      />
+    <div className="w-full flex items-center justify-center py-2">
       <svg
-        viewBox="0 0 360 170"
+        viewBox="0 0 360 198"
         fill="none"
-        aria-hidden="true"
-        className="relative z-10 w-full max-w-[340px] h-auto transition-transform duration-500 group-hover:scale-[1.04]"
+        role="img"
+        aria-label="Research to Deployment diagram"
+        className="w-full max-w-[360px] h-auto transition-transform duration-500 hover:scale-[1.03]"
       >
         <defs>
           <linearGradient id="spineFlowGrad" x1="0" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#E0AAFF" stopOpacity="0.3" />
-            <stop offset="50%" stopColor="#C77DFF" stopOpacity="1" />
-            <stop offset="100%" stopColor="#9D4EDD" stopOpacity="0.35" />
+            <stop offset="0%" stopColor="#9D4EDD" stopOpacity="0.45" />
+            <stop offset="50%" stopColor="#7B2CBF" stopOpacity="1" />
+            <stop offset="100%" stopColor="#5A189A" stopOpacity="0.55" />
           </linearGradient>
         </defs>
         <path
-          d="M 32 85 C 100 20, 140 150, 180 85 C 220 20, 260 150, 328 85"
+          d="M 32 82 C 100 18, 140 146, 180 82 C 220 18, 260 146, 328 82"
           stroke="url(#spineFlowGrad)"
-          strokeWidth="2"
+          strokeWidth="2.2"
           strokeDasharray="6 6"
         />
         <path
-          d="M 32 85 C 100 140, 140 30, 180 85 C 220 140, 260 30, 328 85"
-          stroke="rgba(224,170,255,0.28)"
-          strokeWidth="1.4"
+          d="M 32 82 C 100 136, 140 28, 180 82 C 220 136, 260 28, 328 82"
+          stroke="rgba(123,44,191,0.28)"
+          strokeWidth="1.5"
         />
         {[
-          { cx: 32, cy: 85, r: 9 },
-          { cx: 106, cy: 62, r: 5 },
-          { cx: 180, cy: 85, r: 12 },
-          { cx: 254, cy: 108, r: 5 },
-          { cx: 328, cy: 85, r: 9 },
+          { cx: 32, cy: 82, r: 9 },
+          { cx: 106, cy: 59, r: 5 },
+          { cx: 180, cy: 82, r: 12 },
+          { cx: 254, cy: 105, r: 5 },
+          { cx: 328, cy: 82, r: 9 },
         ].map((n, i) => (
-          <g key={i} className="transition-transform duration-300 origin-center">
-            <circle
-              cx={n.cx}
-              cy={n.cy}
-              r={n.r + 9}
-              fill="rgba(199,125,255,0.12)"
-              className="transition-opacity duration-300 group-hover:opacity-100 opacity-70"
-            />
-            <circle cx={n.cx} cy={n.cy} r={n.r} fill="#10002B" stroke="#C77DFF" strokeWidth="2" />
-            <circle cx={n.cx} cy={n.cy} r={n.r * 0.4} fill="#FFFFFF" />
+          <g key={i}>
+            <circle cx={n.cx} cy={n.cy} r={n.r + 9} fill="rgba(123,44,191,0.12)" />
+            <circle cx={n.cx} cy={n.cy} r={n.r} fill="#FFFFFF" stroke="#7B2CBF" strokeWidth="2.2" />
+            <circle cx={n.cx} cy={n.cy} r={n.r * 0.42} fill="#7B2CBF" />
           </g>
         ))}
+        <text
+          x="180"
+          y="182"
+          textAnchor="middle"
+          fill="#5A189A"
+          fillOpacity="0.72"
+          fontSize="11"
+          fontWeight="600"
+          letterSpacing="2.4"
+        >
+          RESEARCH → DEPLOYMENT
+        </text>
       </svg>
-      <span className="relative z-10 mt-3 text-[11px] font-sans uppercase tracking-[0.2em] text-white/45 group-hover:text-[#E0AAFF] transition-colors duration-300">
-        Research → Deployment
-      </span>
-    </OptimizedTiltCard>
+    </div>
   )
 }
 
-/** Geometric SVG: Orbital Vision */
+/** Borderless SVG: Orbital Vision */
 function VisionOrbitVisual() {
   return (
-    <OptimizedTiltCard className="group relative w-full rounded-none bg-white text-[var(--ink-dark)] border border-white/80 hover:border-[#C77DFF] hover:shadow-[0_16px_44px_rgba(199,125,255,0.28)] transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-center shadow-xl overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-radial from-[#C77DFF]/15 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-      />
+    <div className="w-full flex items-center justify-center py-2">
       <svg
-        viewBox="0 0 260 180"
+        viewBox="0 0 280 205"
         fill="none"
-        aria-hidden="true"
-        className="relative z-10 w-full max-w-[260px] h-auto transition-transform duration-500 group-hover:scale-[1.05]"
+        role="img"
+        aria-label="Building AI Locally orbital diagram"
+        className="w-full max-w-[280px] h-auto transition-transform duration-500 hover:scale-[1.03]"
       >
-        <circle cx="130" cy="90" r="72" stroke="rgba(123,44,191,0.18)" strokeWidth="1.25" strokeDasharray="4 4" />
-        <circle cx="130" cy="90" r="50" stroke="rgba(123,44,191,0.35)" strokeWidth="1.5" />
+        <circle cx="140" cy="88" r="72" stroke="rgba(123,44,191,0.22)" strokeWidth="1.35" strokeDasharray="4 4" />
+        <circle cx="140" cy="88" r="50" stroke="rgba(123,44,191,0.38)" strokeWidth="1.6" />
         <ellipse
-          cx="130"
-          cy="90"
+          cx="140"
+          cy="88"
           rx="84"
           ry="26"
-          transform="rotate(-22 130 90)"
+          transform="rotate(-22 140 88)"
           stroke="#7B2CBF"
-          strokeOpacity="0.65"
-          strokeWidth="1.6"
+          strokeOpacity="0.7"
+          strokeWidth="1.7"
         />
         <ellipse
-          cx="130"
-          cy="90"
+          cx="140"
+          cy="88"
           rx="84"
           ry="26"
-          transform="rotate(22 130 90)"
+          transform="rotate(22 140 88)"
           stroke="#9D4EDD"
-          strokeOpacity="0.45"
-          strokeWidth="1.4"
+          strokeOpacity="0.5"
+          strokeWidth="1.5"
         />
-        <circle cx="130" cy="90" r="15" fill="rgba(123,44,191,0.12)" stroke="#7B2CBF" strokeWidth="2" />
-        <circle cx="130" cy="90" r="5" fill="#7B2CBF" />
-        <circle cx="204" cy="60" r="4.5" fill="#7B2CBF" />
-        <circle cx="58" cy="122" r="4" fill="#9D4EDD" />
+        <circle cx="140" cy="88" r="15" fill="rgba(123,44,191,0.14)" stroke="#7B2CBF" strokeWidth="2.2" />
+        <circle cx="140" cy="88" r="5.5" fill="#7B2CBF" />
+        <circle cx="214" cy="58" r="5" fill="#7B2CBF" />
+        <circle cx="68" cy="120" r="4.5" fill="#9D4EDD" />
+        <text
+          x="140"
+          y="190"
+          textAnchor="middle"
+          fill="#5A189A"
+          fillOpacity="0.75"
+          fontSize="11"
+          fontWeight="600"
+          letterSpacing="2.4"
+        >
+          BUILDING AI LOCALLY
+        </text>
       </svg>
-      <span className="relative z-10 mt-3 text-[11px] font-sans uppercase tracking-[0.2em] text-[var(--ink-dark)]/50 group-hover:text-[#7B2CBF] transition-colors duration-300 font-semibold">
-        Building AI Locally
-      </span>
-    </OptimizedTiltCard>
+    </div>
   )
 }
 
-/** Geometric SVG: Mission Convergence */
+/** Borderless SVG: Mission Convergence */
 function MissionConvergenceVisual() {
   return (
-    <OptimizedTiltCard className="group relative w-full rounded-none bg-white/[0.04] border border-white/12 hover:border-[#C77DFF]/60 hover:bg-white/[0.07] hover:shadow-[0_0_36px_rgba(199,125,255,0.18)] transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-center overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-radial from-[#C77DFF]/15 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-      />
+    <div className="w-full flex items-center justify-center py-2">
       <svg
-        viewBox="0 0 280 160"
+        viewBox="0 0 280 188"
         fill="none"
-        aria-hidden="true"
-        className="relative z-10 w-full max-w-[280px] h-auto transition-transform duration-500 group-hover:scale-[1.04]"
+        role="img"
+        aria-label="Research to Impact convergence diagram"
+        className="w-full max-w-[280px] h-auto transition-transform duration-500 hover:scale-[1.03]"
       >
-        {[28, 62, 98, 132].map((y, idx) => (
+        {[24, 58, 94, 128].map((y, idx) => (
           <path
             key={idx}
-            d={`M 24 ${y} C 100 ${y}, 140 80, 236 80`}
-            stroke="rgba(199,125,255,0.45)"
-            strokeWidth="1.75"
+            d={`M 24 ${y} C 100 ${y}, 140 76, 236 76`}
+            stroke="rgba(199,125,255,0.5)"
+            strokeWidth="1.85"
           />
         ))}
-        {[28, 62, 98, 132].map((y, idx) => (
-          <circle key={idx} cx="24" cy={y} r="5" fill="#10002B" stroke="#C77DFF" strokeWidth="2" />
+        {[24, 58, 94, 128].map((y, idx) => (
+          <circle key={idx} cx="24" cy={y} r="5.5" fill="#10002B" stroke="#C77DFF" strokeWidth="2.2" />
         ))}
-        <circle cx="236" cy="80" r="22" fill="rgba(199,125,255,0.14)" />
-        <circle cx="236" cy="80" r="11" fill="#C77DFF" />
-        <circle cx="236" cy="80" r="4" fill="#FFFFFF" />
+        <circle cx="236" cy="76" r="22" fill="rgba(199,125,255,0.16)" />
+        <circle cx="236" cy="76" r="11" fill="#C77DFF" />
+        <circle cx="236" cy="76" r="4" fill="#FFFFFF" />
+        <text
+          x="140"
+          y="174"
+          textAnchor="middle"
+          fill="#E0AAFF"
+          fillOpacity="0.75"
+          fontSize="11"
+          fontWeight="600"
+          letterSpacing="2.4"
+        >
+          RESEARCH → IMPACT
+        </text>
       </svg>
-      <span className="relative z-10 mt-3 text-[11px] font-sans uppercase tracking-[0.2em] text-white/45 group-hover:text-[#E0AAFF] transition-colors duration-300">
-        Research → Impact
-      </span>
-    </OptimizedTiltCard>
+    </div>
   )
 }
 
-/** Geometric SVG: Aims Target & Alignment */
+/** Borderless SVG: Aims Target & Alignment */
 function AimsTargetVisual() {
   return (
-    <OptimizedTiltCard className="group relative w-full rounded-none bg-[var(--ink-dark)] border border-[var(--border-hairline)] hover:border-[var(--accent-orange)] hover:shadow-[0_20px_48px_rgba(123,44,191,0.22)] transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-center overflow-hidden shadow-xl">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-radial from-[#C77DFF]/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-      />
+    <div className="w-full flex items-center justify-center py-2">
       <svg
-        viewBox="0 0 280 170"
+        viewBox="0 0 280 198"
         fill="none"
-        aria-hidden="true"
-        className="relative z-10 w-full max-w-[280px] h-auto transition-transform duration-500 group-hover:scale-[1.04]"
+        role="img"
+        aria-label="Focus to Deployment target diagram"
+        className="w-full max-w-[280px] h-auto transition-transform duration-500 hover:scale-[1.03]"
       >
-        <circle cx="140" cy="85" r="64" stroke="rgba(224,170,255,0.2)" strokeWidth="1.25" strokeDasharray="4 4" />
-        <circle cx="140" cy="85" r="42" stroke="rgba(199,125,255,0.45)" strokeWidth="1.5" />
-        <circle cx="140" cy="85" r="22" stroke="#C77DFF" strokeWidth="1.75" />
+        <circle cx="140" cy="82" r="64" stroke="rgba(123,44,191,0.22)" strokeWidth="1.35" strokeDasharray="4 4" />
+        <circle cx="140" cy="82" r="42" stroke="rgba(123,44,191,0.42)" strokeWidth="1.6" />
+        <circle cx="140" cy="82" r="22" stroke="#7B2CBF" strokeWidth="1.9" />
         {[
-          { x1: 32, y1: 35 },
-          { x1: 32, y1: 85 },
-          { x1: 32, y1: 135 },
+          { x1: 32, y1: 32 },
+          { x1: 32, y1: 82 },
+          { x1: 32, y1: 132 },
         ].map((line, i) => (
           <g key={i}>
             <line
               x1={line.x1}
               y1={line.y1}
               x2="126"
-              y2="85"
-              stroke="rgba(224,170,255,0.5)"
-              strokeWidth="1.5"
+              y2="82"
+              stroke="rgba(123,44,191,0.48)"
+              strokeWidth="1.6"
             />
-            <circle cx={line.x1} cy={line.y1} r="4.5" fill="#10002B" stroke="#C77DFF" strokeWidth="2" />
+            <circle cx={line.x1} cy={line.y1} r="5" fill="#FFFFFF" stroke="#7B2CBF" strokeWidth="2.2" />
           </g>
         ))}
-        <circle cx="140" cy="85" r="9" fill="#C77DFF" />
-        <circle cx="140" cy="85" r="3.5" fill="#FFFFFF" />
-        <line x1="158" y1="85" x2="248" y2="85" stroke="#E0AAFF" strokeWidth="1.75" strokeDasharray="4 4" />
-        <circle cx="248" cy="85" r="5" fill="#FFFFFF" />
+        <circle cx="140" cy="82" r="9.5" fill="#7B2CBF" />
+        <circle cx="140" cy="82" r="3.5" fill="#FFFFFF" />
+        <line x1="158" y1="82" x2="248" y2="82" stroke="#7B2CBF" strokeWidth="1.8" strokeDasharray="4 4" />
+        <circle cx="248" cy="82" r="5.5" fill="#7B2CBF" />
+        <text
+          x="140"
+          y="184"
+          textAnchor="middle"
+          fill="#5A189A"
+          fillOpacity="0.72"
+          fontSize="11"
+          fontWeight="600"
+          letterSpacing="2.4"
+        >
+          FOCUS → DEPLOYMENT
+        </text>
       </svg>
-      <span className="relative z-10 mt-3 text-[11px] font-sans uppercase tracking-[0.2em] text-white/45 group-hover:text-[#E0AAFF] transition-colors duration-300">
-        Focus → Deployment
-      </span>
-    </OptimizedTiltCard>
+    </div>
   )
 }
 
-/** Geometric SVG: Objectives Execution Matrix */
+/** Borderless SVG: Objectives Execution Matrix */
 function ObjectivesMatrixVisual() {
   const nodes = [
-    { cx: 70, cy: 42 },
-    { cx: 140, cy: 32 },
-    { cx: 210, cy: 42 },
-    { cx: 70, cy: 128 },
-    { cx: 140, cy: 138 },
-    { cx: 210, cy: 128 },
+    { cx: 70, cy: 38 },
+    { cx: 140, cy: 28 },
+    { cx: 210, cy: 38 },
+    { cx: 70, cy: 124 },
+    { cx: 140, cy: 134 },
+    { cx: 210, cy: 124 },
   ]
   return (
-    <OptimizedTiltCard className="group relative w-full rounded-none bg-white text-[var(--ink-dark)] border border-white/80 hover:border-[#C77DFF] hover:shadow-[0_16px_44px_rgba(199,125,255,0.28)] transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-center shadow-xl overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-radial from-[#C77DFF]/15 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-      />
+    <div className="w-full flex items-center justify-center py-2">
       <svg
-        viewBox="0 0 280 170"
+        viewBox="0 0 280 198"
         fill="none"
-        aria-hidden="true"
-        className="relative z-10 w-full max-w-[280px] h-auto transition-transform duration-500 group-hover:scale-[1.05]"
+        role="img"
+        aria-label="6 Pillars of Execution diagram"
+        className="w-full max-w-[300px] h-auto transition-transform duration-500 hover:scale-[1.03]"
       >
         {nodes.map((n, idx) => (
           <line
             key={`l-${idx}`}
             x1="140"
-            y1="85"
+            y1="81"
             x2={n.cx}
             y2={n.cy}
-            stroke="rgba(123,44,191,0.35)"
-            strokeWidth="1.5"
+            stroke="rgba(123,44,191,0.38)"
+            strokeWidth="1.6"
           />
         ))}
         <polygon
-          points="70,42 140,32 210,42 210,128 140,138 70,128"
-          stroke="rgba(123,44,191,0.22)"
-          strokeWidth="1.25"
+          points="70,38 140,28 210,38 210,124 140,134 70,124"
+          stroke="rgba(123,44,191,0.26)"
+          strokeWidth="1.35"
           strokeDasharray="4 4"
         />
         {nodes.map((n, idx) => (
           <g key={`n-${idx}`}>
-            <circle cx={n.cx} cy={n.cy} r="9" fill="rgba(123,44,191,0.12)" />
-            <circle cx={n.cx} cy={n.cy} r="5" fill="#FFFFFF" stroke="#7B2CBF" strokeWidth="2" />
+            <circle cx={n.cx} cy={n.cy} r="10" fill="rgba(123,44,191,0.14)" />
+            <circle cx={n.cx} cy={n.cy} r="5.5" fill="#FFFFFF" stroke="#7B2CBF" strokeWidth="2.2" />
           </g>
         ))}
-        <circle cx="140" cy="85" r="16" fill="rgba(123,44,191,0.12)" stroke="#7B2CBF" strokeWidth="2" />
-        <circle cx="140" cy="85" r="5.5" fill="#7B2CBF" />
+        <circle cx="140" cy="81" r="17" fill="rgba(123,44,191,0.14)" stroke="#7B2CBF" strokeWidth="2.2" />
+        <circle cx="140" cy="81" r="6" fill="#7B2CBF" />
+        <text
+          x="140"
+          y="182"
+          textAnchor="middle"
+          fill="#5A189A"
+          fillOpacity="0.75"
+          fontSize="11"
+          fontWeight="600"
+          letterSpacing="2.4"
+        >
+          6 PILLARS OF EXECUTION
+        </text>
       </svg>
-      <span className="relative z-10 mt-3 text-[11px] font-sans uppercase tracking-[0.2em] text-[var(--ink-dark)]/50 group-hover:text-[#7B2CBF] transition-colors duration-300 font-semibold">
-        6 Pillars of Execution
-      </span>
-    </OptimizedTiltCard>
+    </div>
   )
 }
 
@@ -275,7 +300,7 @@ function SpineNode({ tone = 'light' }: { tone?: 'light' | 'lavender' | 'dark' })
   return (
     <div
       aria-hidden="true"
-      className="hidden md:flex absolute left-1/2 top-20 sm:top-24 -translate-x-1/2 z-20 items-center justify-center"
+      className="hidden md:flex absolute left-1/2 top-16 sm:top-20 -translate-x-1/2 z-20 items-center justify-center"
     >
       <span
         className={`w-3.5 h-3.5 rounded-full transition-all duration-300 group-hover/row:scale-125 group-hover/row:shadow-[0_0_24px_rgba(199,125,255,0.95)] ${toneClasses}`}
@@ -299,35 +324,11 @@ export default function About() {
 
   return (
     <div className="min-h-screen w-full bg-[var(--bg-page)] text-[var(--text-primary)] relative font-sans">
-      {/* ── TOP HEADER BAND ── */}
-      <div className="w-full bg-[var(--ink-dark)] text-white relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 w-[420px] h-[420px] rounded-full bg-[#7B2CBF]/25 blur-3xl"
-        />
-        <header className="relative z-10 pt-16 sm:pt-24 pb-12 sm:pb-16 px-6 sm:px-10 max-w-[1240px] mx-auto text-left">
-          <span className="inline-block text-[11px] font-sans font-semibold uppercase tracking-[0.22em] text-[#E0AAFF] mb-4">
-            NED University • AI Research Lab
-          </span>
-          <TitleReveal
-            as="h1"
-            waitForPreloader
-            hoverColor="#C77DFF"
-            className="font-head font-extrabold text-4xl sm:text-5xl lg:text-6xl text-white tracking-tight mb-4"
-          >
-            About AIR Lab
-          </TitleReveal>
-
-          <BlurReveal
-            as="p"
-            waitForPreloader
-            delay={0.14}
-            className="text-lg sm:text-2xl text-white/85 leading-snug font-normal max-w-3xl"
-          >
-            Research-grade minds. Production-ready systems. Built for Pakistan.
-          </BlurReveal>
-        </header>
-      </div>
+      {/* ── TOP HEADER BANNER ── */}
+      <PageHeaderBanner
+        title="About AIR Lab"
+        description="Research-grade minds. Production-ready systems. Built for Pakistan."
+      />
 
       {/* ── CENTER-SPINE TWO-COLUMN EDITORIAL FLOW ── */}
       <div ref={timelineRef} className="relative w-full">
@@ -348,7 +349,7 @@ export default function About() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="group/row relative w-full bg-[var(--bg-page)] text-[var(--text-primary)] py-16 sm:py-24 border-b border-[var(--border-hairline)]"
+          className="group/row relative w-full bg-[var(--bg-page)] text-[var(--text-primary)] py-14 sm:py-20 border-b border-[var(--border-hairline)]"
         >
           <SpineNode tone="light" />
           <div className="max-w-[1240px] mx-auto px-6 sm:px-10 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16 items-center">
@@ -391,7 +392,7 @@ export default function About() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="group/row relative w-full bg-[var(--bg-surface)] text-[var(--text-primary)] py-16 sm:py-24 border-b border-[var(--border-hairline)]"
+          className="group/row relative w-full bg-[var(--bg-surface)] text-[var(--text-primary)] py-14 sm:py-20 border-b border-[var(--border-hairline)]"
         >
           <SpineNode tone="lavender" />
           <div className="max-w-[1240px] mx-auto px-6 sm:px-10 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16 items-center">
@@ -424,7 +425,7 @@ export default function About() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="group/row relative w-full bg-gradient-to-br from-[#10002B] via-[#240046] to-[#3C096C] text-white py-16 sm:py-24 overflow-hidden"
+          className="group/row relative w-full bg-gradient-to-br from-[#10002B] via-[#240046] to-[#3C096C] text-white py-14 sm:py-20 overflow-hidden"
         >
           <div
             aria-hidden="true"
@@ -461,7 +462,7 @@ export default function About() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="group/row relative w-full bg-[var(--bg-page)] text-[var(--text-primary)] py-16 sm:py-24 border-b border-[var(--border-hairline)]"
+          className="group/row relative w-full bg-[var(--bg-page)] text-[var(--text-primary)] py-14 sm:py-20 border-b border-[var(--border-hairline)]"
         >
           <SpineNode tone="light" />
           <div className="max-w-[1240px] mx-auto px-6 sm:px-10 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16 items-center">
@@ -473,17 +474,17 @@ export default function About() {
               >
                 Aims
               </TitleReveal>
-              <div className="space-y-3.5">
+              <div className="space-y-3">
                 {AIMS.map((aim, idx) => (
                   <OptimizedTiltCard
                     key={aim}
-                    className="group w-full text-left p-5 sm:p-6 rounded-none border bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:bg-[var(--ink-dark)] hover:border-[var(--ink-dark)] hover:text-white hover:-translate-y-0.5 hover:shadow-xl transition-all duration-300 flex items-start gap-3.5"
+                    className="group w-full text-left p-4 sm:p-5 rounded-none border bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-hairline)] hover:bg-[var(--ink-dark)] hover:border-[var(--ink-dark)] hover:text-white hover:-translate-y-0.5 hover:shadow-xl transition-all duration-300 flex items-start gap-3"
                   >
                     <span className="w-2 h-2 rounded-full mt-2 shrink-0 bg-[var(--accent-orange)] group-hover:bg-[#C77DFF] group-hover:scale-125 transition-all duration-300" />
                     <BlurReveal
                       as="span"
                       delay={idx * 0.06}
-                      className="text-[15px] sm:text-[16px] leading-relaxed font-normal text-[var(--text-muted)] group-hover:text-white transition-colors duration-300"
+                      className="text-[14.5px] sm:text-[15.5px] leading-relaxed font-normal text-[var(--text-muted)] group-hover:text-white transition-colors duration-300"
                     >
                       {aim}
                     </BlurReveal>
@@ -498,13 +499,13 @@ export default function About() {
           </div>
         </motion.section>
 
-        {/* ── ROW 5: OBJECTIVES (Soft Lavender Band — Left: Diagram | Right: Header + Cards) ── */}
+        {/* ── ROW 5: OBJECTIVES (Soft Lavender Band — Left: Diagram | Right: Header + Compact 2-Column Grid) ── */}
         <motion.section
           initial={{ opacity: 0, y: 28 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="group/row relative w-full bg-[var(--bg-surface)] text-[var(--text-primary)] py-16 sm:py-28"
+          className="group/row relative w-full bg-[var(--bg-surface)] text-[var(--text-primary)] py-14 sm:py-20"
         >
           <SpineNode tone="lavender" />
           <div className="max-w-[1240px] mx-auto px-6 sm:px-10 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16 items-center">
@@ -512,7 +513,7 @@ export default function About() {
               <ObjectivesMatrixVisual />
             </div>
 
-            <div className="md:pl-4 space-y-5 text-left order-1 md:order-2">
+            <div className="md:pl-4 space-y-4 text-left order-1 md:order-2">
               <TitleReveal
                 as="h2"
                 hoverColor="var(--accent-orange)"
@@ -520,17 +521,17 @@ export default function About() {
               >
                 Objectives
               </TitleReveal>
-              <div className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {OBJECTIVES.map((obj, idx) => (
                   <OptimizedTiltCard
                     key={obj}
-                    className="group w-full text-left p-5 rounded-none border bg-white text-[var(--text-primary)] border-[var(--border-hairline)] hover:bg-[var(--ink-dark)] hover:border-[var(--ink-dark)] hover:text-white hover:-translate-y-0.5 hover:shadow-xl transition-all duration-300 flex items-start gap-3.5"
+                    className="group w-full h-full text-left p-3.5 sm:p-4 rounded-none border bg-white text-[var(--text-primary)] border-[var(--border-hairline)] hover:bg-[var(--ink-dark)] hover:border-[var(--ink-dark)] hover:text-white hover:-translate-y-0.5 hover:shadow-xl transition-all duration-300 flex items-start gap-2.5"
                   >
-                    <span className="w-2 h-2 rounded-full mt-2 shrink-0 bg-[var(--accent-orange)] group-hover:bg-[#C77DFF] group-hover:scale-125 transition-all duration-300" />
+                    <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 bg-[var(--accent-orange)] group-hover:bg-[#C77DFF] group-hover:scale-125 transition-all duration-300" />
                     <BlurReveal
                       as="span"
-                      delay={idx * 0.05}
-                      className="text-[14.5px] sm:text-[15.5px] leading-relaxed font-normal text-[var(--text-muted)] group-hover:text-white transition-colors duration-300"
+                      delay={idx * 0.04}
+                      className="text-[13px] sm:text-[13.5px] leading-snug font-normal text-[var(--text-muted)] group-hover:text-white transition-colors duration-300"
                     >
                       {obj}
                     </BlurReveal>

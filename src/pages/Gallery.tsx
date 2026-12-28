@@ -5,7 +5,7 @@ import { X, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { GalleryItem, PerformerItem } from '../types/data'
 import { extractPerformerPhotos, normalizeDbPerformers } from '../lib/performers'
 import { fetchCollection, readCachedCollection } from '../lib/contentFetch'
-import TitleReveal from '../components/ui/TitleReveal'
+import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 import OptimizedTiltCard from '@/components/ui/optimized-tilt-card'
 import { ZoomParallax } from '@/components/ui/zoom-parallax'
 import { cn } from '@/lib/utils'
@@ -229,19 +229,13 @@ export default function Gallery() {
   }, [selectedIndex, goPrev, goNext])
 
   return (
-    <div className="min-h-screen pt-16 sm:pt-24 pb-28 relative font-sans text-[var(--text-primary)]">
-      <div className="px-4 sm:px-8 max-w-[1240px] mx-auto">
-        {/* Header */}
-        <div className="mb-8 text-left max-w-3xl">
-          <TitleReveal
-            as="h1"
-            waitForPreloader
-            className="font-head font-semibold text-[var(--text-primary)] tracking-tight"
-          >
-            Lab Gallery
-          </TitleReveal>
-        </div>
+    <div className="min-h-screen pb-28 relative font-sans text-[var(--text-primary)]">
+      <PageHeaderBanner
+        title="Lab Gallery"
+        description="Moments from workshops, research sprints, mentoring sessions, and lab milestones."
+      />
 
+      <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
         {/* Category Filter Pills */}
         <div className="mb-10 text-left">
           <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-2xs w-fit">

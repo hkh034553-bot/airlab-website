@@ -5,8 +5,7 @@ import { getMemberAvatar, DEFAULT_AVATAR } from '../lib/placeholders'
 import { fetchCollection, readCachedCollection } from '../lib/contentFetch'
 import Button from '../components/ui/Button'
 import SectionReveal from '../components/ui/SectionReveal'
-import TitleReveal from '../components/ui/TitleReveal'
-import BlurReveal from '../components/ui/blur-reveal'
+import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 import OptimizedTiltCard from '@/components/ui/optimized-tilt-card'
 
 export default function Interns() {
@@ -28,27 +27,13 @@ export default function Interns() {
   }, [])
 
   return (
-    <div className="min-h-screen pt-16 sm:pt-24 pb-28 px-4 sm:px-8 max-w-[1240px] mx-auto relative font-sans text-[var(--text-primary)]">
-      {/* Header */}
-      <div className="mb-14 text-left max-w-3xl">
-        <TitleReveal
-          as="h1"
-          waitForPreloader
-          className="font-head font-semibold text-[var(--text-primary)] mb-4 tracking-tight"
-        >
-          Research Interns & Alumni
-        </TitleReveal>
+    <div className="min-h-screen pb-28 relative font-sans text-[var(--text-primary)]">
+      <PageHeaderBanner
+        title="Research Interns & Alumni"
+        description="Where our former research fellows are now — from graduate studies to industry engineering positions."
+      />
 
-        <BlurReveal
-          as="p"
-          waitForPreloader
-          delay={0.16}
-          className="text-[17px] sm:text-[19px] text-[var(--text-muted)] leading-relaxed font-normal"
-        >
-          Where our former research fellows are now — from graduate studies to industry engineering positions.
-        </BlurReveal>
-      </div>
-
+      <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
       {/* Grid of Alumni */}
       {interns.length === 0 ? (
         <div className="text-center py-20 border border-dashed border-[var(--border-hairline)] rounded-none bg-[var(--bg-surface)] mb-16">
@@ -175,6 +160,7 @@ export default function Interns() {
         >
           Update Your Alumni Profile
         </Button>
+      </div>
       </div>
     </div>
   )

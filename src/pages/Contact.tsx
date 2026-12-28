@@ -1,20 +1,17 @@
 import ContactSection from '../components/ContactSection'
-import TitleReveal from '../components/ui/TitleReveal'
+import PageHeaderBanner from '@/components/ui/PageHeaderBanner'
 
 export default function Contact() {
   return (
-    <div className="min-h-screen pt-16 sm:pt-24 pb-28 px-4 sm:px-8 max-w-[1240px] mx-auto relative font-sans text-[var(--text-primary)]">
-      <div className="mb-14 text-left max-w-3xl">
-        <TitleReveal
-          as="h1"
-          waitForPreloader
-          className="font-head font-semibold text-[var(--text-primary)] mb-4 tracking-tight"
-        >
-          Contact AIR Lab
-        </TitleReveal>
-      </div>
+    <div className="min-h-screen pb-28 relative font-sans text-[var(--text-primary)]">
+      <PageHeaderBanner
+        title="Contact AIR Lab"
+        description="Connect with our researchers for collaborations, inquiries, and academic partnerships."
+      />
 
-      <ContactSection />
+      <div className="pt-10 sm:pt-12 px-4 sm:px-8 max-w-[1240px] mx-auto">
+        <ContactSection />
+      </div>
     </div>
   )
 }
