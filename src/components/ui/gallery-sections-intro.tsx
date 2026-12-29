@@ -370,14 +370,6 @@ export function GallerySectionsIntro({
 						style={{ opacity: overlayOpacity, y: overlayY }}
 						className="relative z-40 px-6 text-center max-w-2xl"
 					>
-						<div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/45 border border-white/20 backdrop-blur-md text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E0AAFF] mb-4">
-							<Layers className="w-3.5 h-3.5" />
-							<span>
-								{sections.length} {sections.length === 1 ? 'Collection' : 'Collections'} · {totalPhotos}{' '}
-								{totalPhotos === 1 ? 'Photo' : 'Photos'}
-							</span>
-						</div>
-
 						<h2 className="font-head text-3xl sm:text-5xl font-extrabold text-white tracking-tight drop-shadow-[0_6px_28px_rgba(0,0,0,0.8)]">
 							Scroll to Uncover the Lab
 						</h2>
