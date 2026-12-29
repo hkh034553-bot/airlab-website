@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 import { createApp } from '../server/src/app.js'
 import { connectDB } from '../server/src/db.js'
 import { isServerMisconfigured } from '../server/src/config/env.js'
+import { isPreview, previewHandler } from '../server/src/preview.js'
 
 const app = createApp()
 
@@ -12,6 +13,9 @@ export const config = {
 }
 
 export default async function handler(req: any, res: any) {
+  // Before anything else, so a preview deployment can never reach the live database.
+  if (isPreview) return previewHandler(req, res)
+
   if (isServerMisconfigured) {
     res.statusCode = 500
     res.setHeader('Content-Type', 'application/json')

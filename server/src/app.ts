@@ -25,7 +25,8 @@ export function isAllowedOrigin(origin: string): boolean {
     'https://airlab-website-peach.vercel.app',
   ])
   if (!isProd) {
-    allowed.add('http://localhost:5173')
+    allowed.add('http://localhost:5190')
+    allowed.add('http://localhost:5191')
   }
   if (allowed.has(normalized)) return true
   if (VERCEL_PREVIEW_RE.test(normalized)) return true

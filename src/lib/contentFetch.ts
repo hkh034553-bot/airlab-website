@@ -35,7 +35,7 @@ export async function fetchCollection<T>(
     const timer = window.setTimeout(() => controller.abort(), timeoutMs)
 
     try {
-      const res = await fetch(url, { signal: controller.signal })
+      const res = await fetch(url, { signal: controller.signal, cache: 'no-cache' })
       window.clearTimeout(timer)
 
       if (res.ok) {
@@ -62,62 +62,3 @@ export async function fetchCollection<T>(
 
   return null
 }
-
-const inflightPrefetches = new Set<string>()
-
-export function prefetchCollection(slug: string): void {
-  if (typeof window === 'undefined') return
-  try {
-    if (sessionStorage.getItem(`${CACHE_PREFIX}${slug}`)) return
-  } catch {
-    // ignore storage access error
-  }
-  if (inflightPrefetches.has(slug)) return
-  inflightPrefetches.add(slug)
-
-  fetchCollection(slug, { retries: 1, timeoutMs: 10000 })
-    .catch(() => {
-      // ignore prefetch errors
-    })
-    .finally(() => {
-      inflightPrefetches.delete(slug)
-    })
-}
-
-const CORE_COLLECTIONS = [
-  'team',
-  'previous-interns',
-  'projects',
-  'gallery',
-  'performers',
-  'grants',
-  'publications',
-  'blogs',
-] as const
-
-let corePrefetchTriggered = false
-
-export function prefetchAllCoreCollections(): void {
-  if (typeof window === 'undefined' || corePrefetchTriggered) return
-  corePrefetchTriggered = true
-
-  const scheduleIdle = (cb: () => void, delayMs = 250) => {
-    const win = window as Window & {
-      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number
-    }
-    if (typeof win.requestIdleCallback === 'function') {
-      win.requestIdleCallback(cb, { timeout: 2500 })
-    } else {
-      window.setTimeout(cb, delayMs)
-    }
-  }
-
-  scheduleIdle(() => {
-    CORE_COLLECTIONS.forEach((slug, idx) => {
-      window.setTimeout(() => {
-        prefetchCollection(slug)
-      }, idx * 120)
-    })
-  }, 400)
-}
-

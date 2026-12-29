@@ -4,15 +4,19 @@ Express + TypeScript + MongoDB (Mongoose) backend for the AIR Lab website.
 
 ## Quick start
 
+From the repo root:
+
 ```bash
-cd server
-npm install
-cp .env.example .env      # then set MONGO_URI (Atlas or local)
-npm run seed              # import src/data/*.json into MongoDB (only empty collections)
-npm run dev               # http://localhost:5000
+npm run dev               # website, API and database: http://localhost:5190
+npm run dev -- --fresh    # copy the public content from the live site again
+npm run dev:live          # website only, showing the live site's content read-only
 ```
 
-Run the frontend in another terminal from the repo root (`npm run dev`). Vite proxies `/api` to this server.
+`npm run dev` keeps a private database in `.data/` (the first run downloads MongoDB, about 880 MB). It fills it with a copy of the live site's public content and writes a local admin login to `.data/admin-login.txt`. Nothing done there reaches the live site, and no email is sent. The code is in `src/scripts/local.ts`.
+
+To use another database instead, copy `.env.example` to `.env` here, set `MONGO_URI`, run `npm install` and `npm run dev` in this folder, then start the website with `API_TARGET=http://localhost:5000`.
+
+On Vercel the same server runs as one function through `api/index.ts`, using the project's environment variables.
 
 ## Scripts
 
@@ -25,6 +29,8 @@ Run the frontend in another terminal from the repo root (`npm run dev`). Vite pr
 | `npm run seed -- team projects` | Limit seeding to specific collections |
 | `npm run typecheck` | TypeScript check without emitting |
 
+The seed scripts need one JSON file per collection in `src/data`. Those files were an old copy of the database and are not in this version, so use `npm run dev` in the repo root, which copies the live site's content.
+
 ## Endpoints (so far)
 
 | Method | Path | Description |
@@ -35,7 +41,7 @@ Run the frontend in another terminal from the repo root (`npm run dev`). Vite pr
 | GET | `/api/content/:slug/:id` | Single item by public `id` |
 | GET | `/api/positions` | Open vacancies |
 
-Collection slugs: `team`, `previous-interns`, `interns`, `projects`, `publications`, `grants`, `sponsors`, `collaborations`, `gallery`, `performers`, `blogs`.
+Collection slugs: `team`, `previous-interns`, `projects`, `publications`, `grants`, `sponsors`, `gallery`, `performers`, `blogs`.
 
 ## Structure
 

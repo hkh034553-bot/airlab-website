@@ -8,10 +8,10 @@ import { enrichPerformersList } from '../services/performers.js'
 import { getCachedContent, setCachedContent } from '../services/contentCache.js'
 
 /**
- * Edge (CDN) caches for 60s, then keeps serving the cached copy instantly while
- * it refreshes in the background. Admin edits show up on the site within ~1 min.
+ * Edge (CDN) caches for 60s, then may serve the cached copy for up to 5 more minutes
+ * while it refreshes in the background. Admin edits show up within ~6 min at worst.
  */
-const PUBLIC_CACHE = 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400'
+const PUBLIC_CACHE = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300'
 
 /**
  * Public, read-only access to website content.
@@ -32,8 +32,18 @@ function resolve(slug: string) {
   return { def, model }
 }
 
-function stripPublicEmails(slug: string, item: Record<string, any>): Record<string, any> {
-  // TODO: Ask the owner whether faculty emails in the `team` collection should remain public.
+function withoutPrivateDetails(slug: string, item: Record<string, any>): Record<string, any> {
+  // Only faculty addresses are public; students' are visible in the admin panel only.
+  if (slug === 'team' && item.category !== 'Faculty') {
+    const { email: _email, ...rest } = item
+    return rest
+  }
+  // Names are stored with roll numbers next to them, which are for the admin panel only.
+  if (slug === 'projects' && Array.isArray(item.teamMembers)) {
+    const nameOnly = (name: unknown) =>
+      typeof name === 'string' ? name.replace(/\s*\(?\b[A-Z]{2}-\d{4,6}\b\)?/g, '').trim() : name
+    return { ...item, teamMembers: item.teamMembers.map(nameOnly) }
+  }
   if (slug !== 'previous-interns' && slug !== 'performers') {
     return item
   }
@@ -85,7 +95,7 @@ contentRouter.get('/:slug', async (req, res) => {
     items = await enrichPerformersList(items, { externalizeAvatars: true })
   }
 
-  const payload = items.map(item => stripPublicEmails(slug, externalizeImages(slug, item)))
+  const payload = items.map(item => withoutPrivateDetails(slug, externalizeImages(slug, item)))
   setCachedContent(slug, payload)
   res.set('Cache-Control', PUBLIC_CACHE)
   res.json(payload)
@@ -105,5 +115,5 @@ contentRouter.get('/:slug/:id', async (req, res) => {
     if (enriched) resolvedItem = enriched
   }
   res.set('Cache-Control', PUBLIC_CACHE)
-  res.json(stripPublicEmails(req.params.slug, externalizeImages(req.params.slug, resolvedItem)))
+  res.json(withoutPrivateDetails(req.params.slug, externalizeImages(req.params.slug, resolvedItem)))
 })

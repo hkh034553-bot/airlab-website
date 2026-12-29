@@ -1,29 +1,23 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import './index.css'
+import './lib/motion'
 
-// Handle Vite CSS/sub-chunk preload errors gracefully when a new version is deployed.
-// Calling event.preventDefault() suppresses Vite's immediate rethrow so React's lazyRetry
-// can show a clean loading state while the browser fetches the latest deployment.
+// After a new deployment, an open tab may ask for a file that no longer exists. Reload once to update it.
 window.addEventListener('vite:preloadError', (event) => {
+  const last = Number(sessionStorage.getItem('airlab_chunk_reload') ?? 0)
+  if (Date.now() - last < 10_000) return
   event.preventDefault()
-  console.warn('Vite preload error detected, reloading to fetch latest deployment...', event)
-  const lastReload = sessionStorage.getItem('airlab_chunk_reload')
-  const now = Date.now()
-  if (!lastReload || now - parseInt(lastReload, 10) > 10000) {
-    ;(window as any).__airlabReloading = true
-    sessionStorage.setItem('airlab_chunk_reload', now.toString())
-    window.location.reload()
-  }
+  sessionStorage.setItem('airlab_chunk_reload', String(Date.now()))
+  window.location.reload()
 })
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
     <ErrorBoundary>
       <App />
     </ErrorBoundary>
-  </React.StrictMode>
+  </StrictMode>,
 )
-

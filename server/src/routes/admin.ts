@@ -93,7 +93,7 @@ adminCrudRouter.get('/backup', async (_req, res, next) => {
     ])
 
     const applications = rawApplications.map((app: any) => {
-      if (typeof app?.cv?.key === 'string' && app.cv.key.startsWith('data:')) {
+      if (typeof app?.cv?.key === 'string' && app.cv.key !== 'none') {
         return {
           ...app,
           cv: {

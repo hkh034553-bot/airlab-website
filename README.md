@@ -1,32 +1,32 @@
-# React + TypeScript + Vite
+# AIR Lab website
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The website of the Artificial Intelligence Research Lab, NED University: a React site (`src/`) with an Express and MongoDB backend (`server/`), deployed on Vercel.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev               # website, API and a private local database: http://localhost:5190
+npm run dev -- --fresh    # copy the public content from the live site again
+npm run dev:live          # website only, showing the live site's content read-only
+npm run build             # type-check and build into dist/
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Nothing done under `npm run dev` reaches the live site. See `server/README.md` for the details.
+
+## Deployments
+
+- **Production** (`main`) runs the whole backend through `api/index.ts`.
+- **Previews** (any other branch) show the live site's public content and refuse every write, so they cannot change the live database. See `server/src/preview.ts`.
+
+## Where things are
+
+| Path | What it holds |
+|---|---|
+| `src/content/site.ts` | Approved wording, research areas and contact details |
+| `src/content/corrections.ts` | Fixes for records that are still wrong in the database |
+| `src/content/dots.json` | The dot artwork, built by `node scripts/build-dots.mjs` |
+| `src/lib/motion.ts` | Reveals, scroll progress, smooth scrolling and the logo intro |
+| `src/components/PhotoStrip.tsx` | The lab photo slideshow in the hero |
+
+Visitors who ask their device for reduced motion get a still version of every page.

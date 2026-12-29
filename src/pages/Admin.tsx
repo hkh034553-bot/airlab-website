@@ -34,6 +34,7 @@ import {
   invalidateVacancyCache,
   type VacancySettings,
 } from '../lib/vacancy'
+import { AREAS } from '../content/site'
 import { safeHref } from '../lib/safeUrl'
 import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 
@@ -97,21 +98,6 @@ const COLLECTION_SCHEMAS: Record<string, Record<string, FieldDef>> = {
       label: 'Performers (Students / Faculty / Interns from Database)',
       required: true,
     },
-    title: {
-      type: 'string',
-      label: 'Award / Spotlight Title',
-      placeholder: 'e.g. Co-Performers of the Month — Agentic AI & Vision',
-    },
-    achievement: {
-      type: 'text',
-      label: 'Achievement Summary',
-      placeholder: 'Recognized by AIR Lab faculty for outstanding research execution...',
-    },
-    researchFocus: {
-      type: 'string',
-      label: 'Research Focus',
-      placeholder: 'e.g. Cybersecurity, Adversarial ML, Agentic AI',
-    },
     image: { type: 'image', label: 'Primary Ceremony Photo (Optional)' },
     photos: { type: 'imageList', label: 'Additional Ceremony Photos (optional)' },
     order: { type: 'number', label: 'Display Order' },
@@ -136,6 +122,14 @@ const COLLECTION_SCHEMAS: Record<string, Record<string, FieldDef>> = {
     grantSupplier: { type: 'string', label: 'Grant Supplier / Funder' },
     grantAmount: { type: 'string', label: 'Grant Amount', placeholder: 'e.g. PKR 14.5 Million' },
     startDate: { type: 'date', label: 'Timeline', placeholder: 'e.g. June 26 - Present or 2024 - 2026' },
+    pi: { type: 'string', label: 'Supervisor', placeholder: 'e.g. Dr. Murk Marvi' },
+    industryAdvisor: { type: 'string', label: 'Industry Advisor' },
+    teamMembers: { type: 'stringList', label: 'Team Members (full team, separated by commas)' },
+    areas: {
+      type: 'stringList',
+      label: 'Research Areas (separated by commas)',
+      placeholder: AREAS.map(a => a.name).join(', '),
+    },
     coverImage: { type: 'image', label: 'Cover Image' },
     order: { type: 'number', label: 'Display Order' },
     published: { type: 'boolean', label: 'Published on Website' },
@@ -152,7 +146,7 @@ const COLLECTION_SCHEMAS: Record<string, Record<string, FieldDef>> = {
       required: true,
       options: ['Active', 'Completed', 'Pending'],
     },
-    leadInvestigator: { type: 'string', label: 'Lead Investigator (PI)' },
+    leadInvestigator: { type: 'string', label: 'Supervisor' },
     description: { type: 'text', label: 'Description' },
     url: { type: 'url', label: 'Funder / Project URL' },
     image: { type: 'image', label: 'Grant Image' },
@@ -418,6 +412,8 @@ export default function AdminDashboard() {
   // Vacancy & Site Settings state
   const [vacancySettings, setVacancySettings] = useState<VacancySettings>(DEFAULT_VACANCY_SETTINGS)
   const [savingVacancy, setSavingVacancy] = useState(false)
+  // Until the saved settings load, the form holds defaults that must not be saved over them.
+  const [vacancyLoaded, setVacancyLoaded] = useState(false)
 
   // Security / Change Password state
   const [currentPassword, setCurrentPassword] = useState('')
@@ -511,6 +507,7 @@ export default function AdminDashboard() {
         .then(data => {
           if (active && data) {
             setVacancySettings({ ...DEFAULT_VACANCY_SETTINGS, ...data })
+            setVacancyLoaded(true)
           }
         })
         .catch(err => {
@@ -863,7 +860,7 @@ export default function AdminDashboard() {
       invalidateVacancyCache(updated)
       setBannerNotice({
         type: 'success',
-        text: 'Vacancy & announcement ribbon settings saved to database.',
+        text: 'Application settings saved.',
       })
     } catch (err: any) {
       setBannerNotice({ type: 'error', text: err.message || 'Failed to save vacancy settings' })
@@ -1016,7 +1013,7 @@ export default function AdminDashboard() {
   // --- DASHBOARD NAVIGATION ITEMS ---
   const navTabs = [
     { id: 'applications', label: 'Intern Applications', icon: ClipboardList },
-    { id: 'vacancy-settings', label: 'Vacancy & Ribbon', icon: Settings },
+    { id: 'vacancy-settings', label: 'Applications Open/Closed', icon: Settings },
     { id: 'team', label: 'Faculty & Team', icon: Users },
     { id: 'previous-interns', label: 'Past Interns', icon: GraduationCap },
     { id: 'performers', label: 'Performer of Month', icon: Medal },
@@ -1156,7 +1153,7 @@ export default function AdminDashboard() {
             Loading database records...
           </div>
         ) : activeTab === 'vacancy-settings' ? (
-          /* VACANCY & ANNOUNCEMENT RIBBON SETTINGS */
+          /* APPLICATIONS OPEN OR CLOSED */
           <form
             onSubmit={handleSaveVacancySettings}
             className="max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-[6px] p-6 space-y-5"
@@ -1180,46 +1177,6 @@ export default function AdminDashboard() {
               </select>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                  Top Ribbon Highlight Label
-                </label>
-                <input
-                  type="text"
-                  value={vacancySettings.ribbonLabel}
-                  onChange={e => setVacancySettings({ ...vacancySettings, ribbonLabel: e.target.value })}
-                  placeholder="e.g. AIR Lab NED:"
-                  className="w-full px-3.5 h-10 rounded border border-[var(--border-hairline)] bg-[var(--bg-page)] text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                  Application Modal Title
-                </label>
-                <input
-                  type="text"
-                  value={vacancySettings.title}
-                  onChange={e => setVacancySettings({ ...vacancySettings, title: e.target.value })}
-                  placeholder="e.g. Application Form"
-                  className="w-full px-3.5 h-10 rounded border border-[var(--border-hairline)] bg-[var(--bg-page)] text-xs"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                Top Announcement Ribbon Text (When Open)
-              </label>
-              <textarea
-                rows={2}
-                value={vacancySettings.ribbonText}
-                onChange={e => setVacancySettings({ ...vacancySettings, ribbonText: e.target.value })}
-                className="w-full p-3 rounded border border-[var(--border-hairline)] bg-[var(--bg-page)] text-xs"
-              />
-            </div>
-
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                 Closed Notice Message (Shown When Applications Are Closed)
@@ -1237,8 +1194,8 @@ export default function AdminDashboard() {
                 type="submit"
                 variant="primary"
                 size="sm"
-                disabled={savingVacancy}
-                text={savingVacancy ? 'Saving...' : 'Save Vacancy & Ribbon Settings'}
+                disabled={savingVacancy || !vacancyLoaded}
+                text={savingVacancy ? 'Saving...' : 'Save Settings'}
               />
             </div>
           </form>
@@ -1412,24 +1369,18 @@ export default function AdminDashboard() {
                   </div>
 
                   <div className="flex items-center gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-[var(--border-hairline)] shrink-0">
-                    {(() => {
-                      const rawKey = typeof app.cv?.key === 'string' ? app.cv.key : ''
-                      const cvHref = rawKey.startsWith('data:application/pdf;base64,')
-                        ? rawKey
-                        : safeHref(rawKey)
-                      return cvHref ? (
-                        <a
-                          href={cvHref}
-                          download={app.cv.originalName || 'resume.pdf'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--accent-orange)] text-xs text-[var(--text-primary)]"
-                        >
-                          <Download className="w-3.5 h-3.5 text-[var(--accent-orange)]" />
-                          <span>Resume</span>
-                        </a>
-                      ) : null
-                    })()}
+                    {(app.cv?.size > 0 || app.cv?.originalName) && (
+                      <a
+                        href={`/api/applications/admin/${app._id}/cv`}
+                        download={app.cv.originalName || 'resume.pdf'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-page)] hover:border-[var(--accent-orange)] text-xs text-[var(--text-primary)]"
+                      >
+                        <Download className="w-3.5 h-3.5 text-[var(--accent-orange)]" />
+                        <span>Resume</span>
+                      </a>
+                    )}
 
                     <select
                       value={app.status || 'New'}
@@ -1649,28 +1600,6 @@ export default function AdminDashboard() {
                             <label className="block text-xs font-sans uppercase font-semibold text-[var(--text-muted)]">
                               {label} {def?.required && <span className="text-[var(--accent-orange)]">*</span>}
                             </label>
-                            {activeTab === 'performers' && field === 'researchFocus' && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const selectedIds: string[] = Array.isArray(editingItem.memberIds)
-                                    ? editingItem.memberIds
-                                    : []
-                                  const focuses = selectedIds
-                                    .map(id => memberDirectory.find(m => m.id === id)?.researchFocus)
-                                    .filter((f): f is string => Boolean(f && f.trim()))
-                                  if (focuses.length > 0) {
-                                    setEditingItem({
-                                      ...editingItem,
-                                      researchFocus: Array.from(new Set(focuses)).join(' · '),
-                                    })
-                                  }
-                                }}
-                                className="text-[11px] font-medium text-[var(--accent-orange)] hover:underline cursor-pointer"
-                              >
-                                Fill from selected members
-                              </button>
-                            )}
                           </div>
 
                           {fieldType === 'memberMultiSelect' ? (
@@ -1908,21 +1837,6 @@ export default function AdminDashboard() {
                                               <X className="w-3.5 h-3.5" />
                                             </button>
                                           </div>
-                                          <input
-                                            type="text"
-                                            value={memberNotes[member.id] ?? ''}
-                                            onChange={e =>
-                                              setEditingItem({
-                                                ...editingItem,
-                                                memberNotes: {
-                                                  ...memberNotes,
-                                                  [member.id]: e.target.value,
-                                                },
-                                              })
-                                            }
-                                            placeholder="Optional ceremony note (e.g. Absent during photo ceremony)"
-                                            className="w-full px-2.5 py-1 text-[11px] rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-orange)]"
-                                          />
                                         </div>
                                       ))}
                                       <p className="text-[11px] text-[var(--text-subtle)]">
@@ -1987,7 +1901,8 @@ export default function AdminDashboard() {
                           ) : fieldType === 'stringList' ? (
                             <input
                               type="text"
-                              value={
+                              key={String(editingItem._id ?? editingItem.id ?? 'new')}
+                              defaultValue={
                                 Array.isArray(editingItem[field])
                                   ? editingItem[field].join(', ')
                                   : editingItem[field] ?? ''
@@ -2001,7 +1916,7 @@ export default function AdminDashboard() {
                                     .filter(Boolean),
                                 })
                               }
-                              placeholder="Comma-separated values"
+                              placeholder={def?.placeholder || 'Comma-separated values'}
                               className="w-full px-3 py-2 text-xs rounded border border-[var(--border-hairline)] bg-[var(--bg-page)]"
                             />
                           ) : fieldType === 'imageList' ? (
@@ -2233,8 +2148,8 @@ export default function AdminDashboard() {
                                         alert('Please select a PDF file.')
                                         return
                                       }
-                                      if (file.size > 5 * 1024 * 1024) {
-                                        alert('PDF must be 5 MB or smaller.')
+                                      if (file.size > 3 * 1024 * 1024) {
+                                        alert('PDF must be 3 MB or smaller.')
                                         return
                                       }
                                       const reader = new FileReader()

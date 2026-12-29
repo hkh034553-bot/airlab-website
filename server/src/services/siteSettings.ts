@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { SiteSettingModel } from '../models/SiteSetting.js'
+import { HttpError } from '../middleware/errors.js'
 
 /** Copy shown in the vacancy modal + top announcement ribbon. Managed strictly via the Admin Panel. */
 export interface VacancySettings {
@@ -27,13 +28,22 @@ const VACANCY_KEY = 'vacancy'
 
 const dbReady = () => mongoose.connection.readyState === 1
 
+const unavailable = () =>
+  new HttpError(503, 'This service is temporarily unavailable. Please try again shortly.')
+
+/**
+ * Saved settings, with defaults only for values the admin never set.
+ * Throws a 503 when they cannot be read: the defaults say "Open", so falling back
+ * to them during an outage would reopen a closed intake.
+ */
 export async function getVacancySettings(): Promise<VacancySettings> {
-  if (!dbReady()) return { ...DEFAULT_VACANCY_SETTINGS }
+  if (!dbReady()) throw unavailable()
   try {
     const doc = await SiteSettingModel.findOne({ key: VACANCY_KEY }).maxTimeMS(3000).lean()
     return { ...DEFAULT_VACANCY_SETTINGS, ...((doc?.value as Partial<VacancySettings>) || {}) }
-  } catch {
-    return { ...DEFAULT_VACANCY_SETTINGS }
+  } catch (err) {
+    console.error('❌ Could not read vacancy settings:', err instanceof Error ? err.message : err)
+    throw unavailable()
   }
 }
 

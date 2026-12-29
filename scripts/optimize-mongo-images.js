@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 import mongoose from 'mongoose'
 
+// The website does not need sharp, so install it first: npm install --no-save sharp
 // Usage: node --env-file=server/.env scripts/optimize-mongo-images.js
 const uri = process.env.MONGO_URI
 if (!uri) {

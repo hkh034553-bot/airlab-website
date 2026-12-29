@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-/** Vacancy modal + top-ribbon copy, managed strictly via the Admin Panel. */
+/** Whether applications are open, managed in the admin panel. The ribbon fields are kept for the API. */
 export interface VacancySettings {
   status: 'Open' | 'Closed'
   badge: string
@@ -45,38 +45,36 @@ export function invalidateVacancyCache(nextSettings?: VacancySettings) {
   inflight = null
 }
 
-function loadVacancySettings(): Promise<VacancySettings> {
-  if (cache) return Promise.resolve(cache)
-  if (!inflight) {
-    const req: Promise<VacancySettings> = fetch('/api/settings/vacancy')
-      .then(r => (r.ok ? r.json() : null))
-      .then((data): VacancySettings => {
-        const resolved = normalizeVacancyCopy(data)
-        cache = resolved
-        return resolved
-      })
-      .catch((): VacancySettings => {
-        inflight = null // allow a retry later
-        return DEFAULT_VACANCY_SETTINGS
-      })
-    inflight = req
-    return req
-  }
+async function loadVacancySettings(): Promise<VacancySettings> {
+  if (cache) return cache
+  // no-cache: ask the server each time, so closing applications takes effect at once.
+  inflight ??= fetch('/api/settings/vacancy', { cache: 'no-cache' })
+    .then((r) => {
+      if (!r.ok) throw new Error(`Vacancy settings returned ${r.status}`)
+      return r.json()
+    })
+    .then((data) => (cache = normalizeVacancyCopy(data)))
+    .finally(() => {
+      inflight = null
+    })
   return inflight
 }
 
-export function useVacancySettings(): VacancySettings {
-  const [settings, setSettings] = useState<VacancySettings>(cache ?? DEFAULT_VACANCY_SETTINGS)
+/** `settings` is null until they load. A failure is never treated as "Open". */
+export function useVacancySettings() {
+  const [settings, setSettings] = useState<VacancySettings | null>(cache)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let active = true
-    loadVacancySettings().then(s => {
-      if (active) setSettings(s)
-    })
+    loadVacancySettings().then(
+      (s) => active && setSettings(s),
+      () => active && setFailed(true),
+    )
     return () => {
       active = false
     }
   }, [])
 
-  return settings
+  return { settings, failed }
 }

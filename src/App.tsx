@@ -1,110 +1,87 @@
-import { lazy, Suspense, type ComponentType } from 'react'
-import { HashRouter, Routes, Route } from 'react-router-dom'
-import { ThemeProvider } from './components/ThemeProvider'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
+import Curtain, { cover, curtainWanted, uncover } from './components/Curtain'
 import Layout from './components/Layout'
+import About from './pages/About'
+import Apply from './pages/Apply'
+import Contact from './pages/Contact'
+import Gallery from './pages/Gallery'
+import Grants from './pages/Grants'
 import Home from './pages/Home'
+import NotFound from './pages/NotFound'
+import Performers from './pages/Performers'
+import Project from './pages/Project'
+import Projects from './pages/Projects'
+import Publications from './pages/Publications'
+import Team from './pages/Team'
 
-const ReloadingView = () => (
-  <div className="min-h-screen bg-[var(--bg-page)] flex flex-col items-center justify-center p-6 text-center">
-    <div className="w-10 h-10 border-3 border-[var(--accent-orange)] border-t-transparent rounded-full animate-spin mb-4" />
-    <p className="text-sm font-medium text-[var(--text-muted)]">Updating to latest version...</p>
-  </div>
-)
+// The admin panel is large and rarely opened, so it is the only page loaded on demand.
+const Admin = lazy(() => import('./pages/Admin'))
 
-/**
- * Robust lazy-load helper that handles new deployments and transient network blips gracefully.
- * If dynamic import of a chunk fails (e.g. after a redeploy changed the chunk hash),
- * it retries once and then performs a one-time page reload to fetch the latest index.html and assets.
- */
-function lazyRetry<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>) {
-  return lazy(async () => {
-    try {
-      const mod = await factory()
-      sessionStorage.removeItem('airlab_chunk_reload')
-      return mod
-    } catch (firstError: any) {
-      if ((window as any).__airlabReloading) {
-        return { default: ReloadingView as unknown as T }
-      }
+// Papers and blogs are two tabs of one page.
+const pageOf = (path: string) => (path === '/blogs' ? '/publications' : path)
 
-      // Retry once after a short delay in case of a brief network hiccup
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 250))
-        const mod = await factory()
-        sessionStorage.removeItem('airlab_chunk_reload')
-        return mod
-      } catch (error: any) {
-        if ((window as any).__airlabReloading) {
-          return { default: ReloadingView as unknown as T }
-        }
+/** Keeps showing the old page until the curtain has covered it, then swaps in the new one. */
+function Site() {
+  const location = useLocation()
+  const navigation = useNavigationType()
+  const [shown, setShown] = useState({ location, navigation })
+  const latest = useRef({ location, navigation })
+  latest.current = { location, navigation }
+  const covering = useRef(false)
 
-        const message = String(error?.message || firstError?.message || '')
-        const isDynamicImportError =
-          message.includes('dynamically imported module') ||
-          message.includes('Failed to fetch') ||
-          message.includes('Importing a module script failed') ||
-          message.includes('error loading dynamically imported module') ||
-          message.includes('MIME type') ||
-          error?.name === 'ChunkLoadError'
+  // Same page, new filter or tab: no curtain.
+  const samePage = pageOf(location.pathname) === pageOf(shown.location.pathname)
+  const current = samePage ? { location, navigation } : shown
 
-        if (isDynamicImportError) {
-          const lastReload = sessionStorage.getItem('airlab_chunk_reload')
-          const now = Date.now()
-          if (!lastReload || now - parseInt(lastReload, 10) > 10000) {
-            ;(window as any).__airlabReloading = true
-            sessionStorage.setItem('airlab_chunk_reload', now.toString())
-            window.location.reload()
-            return { default: ReloadingView as unknown as T }
-          }
-        }
-        throw error
-      }
+  useEffect(() => {
+    if (samePage) {
+      if (shown.location !== location) setShown({ location, navigation })
+      return
     }
-  })
-}
+    if (covering.current) return // Already closing: it will open on the latest page.
+    if (!curtainWanted(location.pathname) || !curtainWanted(shown.location.pathname)) {
+      setShown({ location, navigation })
+      return
+    }
+    covering.current = true
+    cover().then(() => {
+      setShown(latest.current)
+      covering.current = false
+      requestAnimationFrame(() => requestAnimationFrame(() => void uncover()))
+    })
+  }, [location, navigation, samePage, shown])
 
-const About = lazyRetry(() => import('./pages/About'))
-const Team = lazyRetry(() => import('./pages/Team'))
-const Projects = lazyRetry(() => import('./pages/Projects'))
-const Publications = lazyRetry(() => import('./pages/Publications'))
-const Blogs = lazyRetry(() => import('./pages/Blogs'))
-const Grants = lazyRetry(() => import('./pages/Grants'))
-const Contact = lazyRetry(() => import('./pages/Contact'))
-const Gallery = lazyRetry(() => import('./pages/Gallery'))
-const Performers = lazyRetry(() => import('./pages/Performers'))
-const Interns = lazyRetry(() => import('./pages/Interns'))
-const AdminDashboard = lazyRetry(() => import('./pages/Admin'))
+  return (
+    <Routes location={current.location}>
+      <Route element={<Layout navigation={current.navigation} />}>
+        <Route index element={<Home />} />
+        <Route path="about" element={<About />} />
+        <Route path="projects" element={<Projects />} />
+        <Route path="projects/:id" element={<Project />} />
+        <Route path="grants" element={<Grants />} />
+        <Route path="publications" element={<Publications />} />
+        <Route path="blogs" element={<Publications />} />
+        <Route path="team" element={<Team />} />
+        <Route path="interns" element={<Navigate to="/team" replace />} />
+        <Route path="performers" element={<Performers />} />
+        <Route path="gallery" element={<Gallery />} />
+        <Route path="contact" element={<Contact />} />
+        <Route path="apply" element={<Apply />} />
+        <Route path="admin" element={<Admin />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  )
+}
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <HashRouter>
-        <Suspense
-          fallback={
-            <div className="min-h-screen bg-[var(--bg-page)] flex flex-col items-center justify-center">
-              <div className="w-8 h-8 border-2 border-[var(--accent-orange)] border-t-transparent rounded-full animate-spin opacity-70" />
-            </div>
-          }
-        >
-          <Routes>
-            <Route path="/" element={<Layout />}>
-              <Route index element={<Home />} />
-              <Route path="about" element={<About />} />
-              <Route path="team" element={<Team />} />
-              <Route path="projects" element={<Projects />} />
-              <Route path="grants" element={<Grants />} />
-              <Route path="publications" element={<Publications />} />
-              <Route path="blogs" element={<Blogs />} />
-              <Route path="contact" element={<Contact />} />
-              <Route path="gallery" element={<Gallery />} />
-              <Route path="performers" element={<Performers />} />
-              <Route path="interns" element={<Interns />} />
-              <Route path="admin" element={<AdminDashboard />} />
-              <Route path="*" element={<Home />} />
-            </Route>
-          </Routes>
-        </Suspense>
-      </HashRouter>
-    </ThemeProvider>
+    <HashRouter>
+      <Suspense fallback={<p className="wrap section">Loading</p>}>
+        <Site />
+      </Suspense>
+      <Curtain />
+    </HashRouter>
   )
 }

@@ -57,6 +57,11 @@ export function externalizeImages<T extends Record<string, any>>(slug: string, i
   return out as T
 }
 
+/** Bytes of a MediaBlob read with `.lean()`, which yields a BSON Binary rather than a Buffer. */
+export function mediaBlobBuffer(data: any): Buffer {
+  return Buffer.isBuffer(data) ? data : Buffer.from(data.buffer ?? data)
+}
+
 mediaRouter.get('/blob/:id', async (req, res) => {
   const { id } = req.params
   if (!mongoose.isValidObjectId(id)) {
@@ -64,14 +69,12 @@ mediaRouter.get('/blob/:id', async (req, res) => {
   }
 
   const blob: any = await MediaBlobModel.findById(id).maxTimeMS(10000).lean()
-  if (!blob || !blob.data || !isAllowedMediaMime(blob.mimeType)) {
+  // Applicant CVs are private: only GET /api/applications/admin/:id/cv may serve them.
+  if (!blob || !blob.data || blob.sourceSlug === 'applications' || !isAllowedMediaMime(blob.mimeType)) {
     throw new HttpError(404, 'Not found')
   }
 
   const mime = String(blob.mimeType).trim().toLowerCase()
-  const buffer = Buffer.isBuffer(blob.data)
-    ? blob.data
-    : Buffer.from(blob.data.buffer ?? blob.data)
 
   res.set({
     'Content-Type': mime,
@@ -80,7 +83,7 @@ mediaRouter.get('/blob/:id', async (req, res) => {
     'Cache-Control': 'public, max-age=31536000, immutable',
     'Cross-Origin-Resource-Policy': 'cross-origin',
   })
-  res.send(buffer)
+  res.send(mediaBlobBuffer(blob.data))
 })
 
 mediaRouter.get('/:slug/:oid/:path', async (req, res) => {

@@ -81,7 +81,12 @@ export async function extractDataUrisToMediaBlobs<T>(
 const BLOB_URL_RE = /^\/api\/media\/blob\/([a-fA-F0-9]{24})(?:\?.*)?$/
 
 /**
- * Recursively collects all `/api/media/blob/<24-hex-id>` IDs referenced anywhere in `input`.
+ * Recursively collects the `/api/media/blob/<24-hex-id>` IDs that `input` owns.
+ *
+ * Performer documents also carry URLs copied from the team member's own record
+ * (`avatar`, `coAwardees`, and `cvUrl` alongside `coAwardees`; see enrichPerformerRecord).
+ * Those blobs belong to the member and are skipped, so that editing or deleting a
+ * performer can never delete them.
  */
 export function extractBlobIdsFromDoc(input: unknown): Set<string> {
   const ids = new Set<string>()
@@ -105,7 +110,10 @@ export function extractBlobIdsFromDoc(input: unknown): Set<string> {
       !(val instanceof Buffer) &&
       !(val instanceof mongoose.Types.ObjectId)
     ) {
-      for (const v of Object.values(val as Record<string, unknown>)) {
+      const hasMemberCopies = 'coAwardees' in val
+      for (const [key, v] of Object.entries(val as Record<string, unknown>)) {
+        if (key === 'avatar' || key === 'coAwardees') continue
+        if (key === 'cvUrl' && hasMemberCopies) continue
         walk(v)
       }
     }

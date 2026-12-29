@@ -49,6 +49,7 @@ export interface ProjectItem {
   tags?: string[]
   memberIds?: string[]
   placeholder?: boolean
+  updatedAt?: string
 }
 
 export interface TeamMemberData {
@@ -74,6 +75,8 @@ export interface TeamMemberData {
 }
 
 export interface PublicationItem {
+  createdAt?: string
+  updatedAt?: string
   id: number | string
   title: string
   authors: string

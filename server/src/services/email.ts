@@ -66,6 +66,8 @@ export interface ApplicationEmailPayload {
   university: string
   degreeYear: string
   positionTitle?: string
+  /** False when the application exists only in this email, so the applicant is confirmed only if it is delivered. */
+  savedToDb: boolean
   coverNote?: string
   github?: string
   linkedin?: string
@@ -81,7 +83,7 @@ export async function sendApplicationNotification(data: ApplicationEmailPayload)
   const recipient = (env.ADMIN_NOTIFICATION_EMAIL || process.env.ADMIN_NOTIFICATION_EMAIL || '').trim()
 
   if (!mailer) {
-    console.warn('⚠️ SMTP_USER / SMTP_PASS not set. Skipping email dispatch, application saved to database.')
+    console.warn('⚠️ SMTP_USER / SMTP_PASS not set. Skipping email dispatch.')
     return { sent: false, reason: 'smtp_not_configured' }
   }
 
@@ -93,7 +95,7 @@ export async function sendApplicationNotification(data: ApplicationEmailPayload)
   const safePositionTitle = escapeHtml(data.positionTitle || 'Internship Position')
   const safeCoverNote = escapeHtml(data.coverNote)
   const safeCvName = data.cvFile ? escapeHtml(data.cvFile.originalName) : ''
-  const adminUrl = `${env.PUBLIC_SITE_URL}/admin`
+  const adminUrl = `${env.PUBLIC_SITE_URL}/#/admin`
   const safeAdminUrl = escapeHtml(adminUrl)
 
   let adminMessageId: string | undefined
@@ -183,6 +185,10 @@ export async function sendApplicationNotification(data: ApplicationEmailPayload)
 
     adminMessageId = info.messageId
     console.log(`📧 Notification email sent to ${recipient}: ${info.messageId}`)
+  }
+
+  if (!data.savedToDb && !adminMessageId) {
+    return { sent: false, reason: 'not_received' }
   }
 
   // Send at most one confirmation email per recipient address per 24h

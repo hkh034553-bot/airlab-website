@@ -42,6 +42,19 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     status = 409
     message = 'Duplicate value'
     details = 'keyValue' in err ? err.keyValue : undefined
+  } else if (err?.name === 'MulterError') {
+    const tooLarge = err.code === 'LIMIT_FILE_SIZE'
+    status = tooLarge ? 413 : 400
+    message = tooLarge ? 'Resume PDF must be 4 MB or smaller' : `Upload failed: ${err.message}`
+  } else if (err?.expose === true && err.status >= 400 && err.status < 500) {
+    // http-errors raised by express.json() and friends
+    status = err.status
+    message =
+      err.type === 'entity.too.large'
+        ? 'Request is too large'
+        : err.type === 'entity.parse.failed'
+          ? 'Request body is not valid JSON'
+          : err.message
   }
 
   if (status >= 500) {

@@ -3,15 +3,17 @@ import multer from 'multer'
 import mongoose from 'mongoose'
 import { z } from 'zod'
 import { ApplicationModel, APPLICATION_STATUSES } from '../models/Application.js'
+import { MediaBlobModel } from '../models/MediaBlob.js'
 import { PositionModel } from '../models/Position.js'
 import { HttpError } from '../middleware/errors.js'
 import { requireAdmin } from '../middleware/auth.js'
-import { createRateLimiter, getClientIp } from '../middleware/rateLimit.js'
+import { consumeRateLimit, createRateLimiter, getClientIp, type RateLimitRule } from '../middleware/rateLimit.js'
 import { sendApplicationNotification } from '../services/email.js'
 import { getVacancySettings } from '../services/siteSettings.js'
 import { env } from '../config/env.js'
 import { connectDB } from '../db.js'
 import { extractBlobIdsFromDoc, deleteMediaBlobsByIds } from '../services/mediaStorage.js'
+import { isAllowedMediaMime, mediaBlobBuffer } from './media.js'
 
 export const applicationsRouter = Router()
 
@@ -70,25 +72,37 @@ const ApplicationBodySchema = z
     positionTitle: z.string().trim().max(150).optional(),
     designation: z.string().trim().max(150).optional(),
     turnstileToken: z.string().trim().max(2048).optional(),
+    /** Honeypot: hidden in the form, so only bots fill it in. */
+    website: z.string().trim().optional(),
   })
   .strip()
 
+// Abuse ceiling per IP. Kept high because a whole campus can share one public address.
 const applicationLimiter = createRateLimiter([
   {
     prefix: 'app:1h',
-    max: 3,
+    max: 30,
     windowSeconds: 60 * 60,
-    message:
-      'You have submitted the maximum number of applications allowed per hour (3). Please wait a while before applying again.',
+    message: 'Too many applications from this network in the last hour. Please try again later.',
   },
   {
     prefix: 'app:24h',
-    max: 20,
+    max: 200,
     windowSeconds: 24 * 60 * 60,
-    message:
-      'Daily application limit reached for this network (20 per 24 hours). Please try again tomorrow.',
+    message: 'Daily application limit reached for this network. Please try again tomorrow.',
   },
 ])
+
+// The strict limit is per applicant, and only valid submissions count towards it.
+const APPLICANT_LIMIT: RateLimitRule = {
+  prefix: 'app-email:1h',
+  max: 3,
+  windowSeconds: 60 * 60,
+  message:
+    'You have submitted the maximum number of applications allowed per hour (3). Please wait a while before applying again.',
+}
+
+const RECEIVED_MESSAGE = 'Application successfully received by the AIR Lab committee!'
 
 async function verifyTurnstileToken(token: string | undefined, remoteIp: string): Promise<boolean> {
   const secret = env.TURNSTILE_SECRET_KEY?.trim()
@@ -119,9 +133,6 @@ async function verifyTurnstileToken(token: string | undefined, remoteIp: string)
 applicationsRouter.post('/', applicationLimiter, upload.single('cv'), async (req, res, next) => {
   try {
     if (req.file) {
-      if (req.file.size > MAX_CV_BYTES) {
-        throw new HttpError(400, 'Resume PDF must be 4 MB or smaller')
-      }
       const magic = req.file.buffer.subarray(0, 5).toString('ascii')
       if (magic !== '%PDF-') {
         throw new HttpError(400, 'Uploaded file is not a valid PDF document')
@@ -129,6 +140,17 @@ applicationsRouter.post('/', applicationLimiter, upload.single('cv'), async (req
     }
 
     const parsedBody = ApplicationBodySchema.parse(req.body ?? {})
+
+    if (parsedBody.website) {
+      // Look like a success so the bot does not retry, but store and send nothing.
+      console.warn('🤖 Application discarded: honeypot field was filled in')
+      res.status(201).json({
+        success: true,
+        message: RECEIVED_MESSAGE,
+        id: String(new mongoose.Types.ObjectId()),
+      })
+      return
+    }
 
     if (env.TURNSTILE_SECRET_KEY?.trim()) {
       const turnstileOk = await verifyTurnstileToken(parsedBody.turnstileToken, getClientIp(req))
@@ -167,10 +189,14 @@ applicationsRouter.post('/', applicationLimiter, upload.single('cv'), async (req
     } = parsedBody
     const positionTitleFromBody = parsedBody.positionTitle || parsedBody.designation
 
+    // Throws 503 when the DB is unavailable, so a closed intake is never treated as open.
     const vacancy = await getVacancySettings()
     if (vacancy.status === 'Closed') {
       throw new HttpError(403, vacancy.closedMessage)
     }
+
+    const { allowed } = await consumeRateLimit(email.toLowerCase(), APPLICANT_LIMIT)
+    if (!allowed) throw new HttpError(429, APPLICANT_LIMIT.message!)
 
     // Verify position or select default
     let assignedPosition: any = positionId
@@ -237,7 +263,8 @@ applicationsRouter.post('/', applicationLimiter, upload.single('cv'), async (req
       // ignore
     }
 
-    // Dispatch notification email to admin and confirmation to applicant (never fails the request)
+    // Dispatch notification email to admin and confirmation to applicant
+    let adminNotified = false
     try {
       const emailResult = await sendApplicationNotification({
         applicantName: name,
@@ -246,6 +273,7 @@ applicationsRouter.post('/', applicationLimiter, upload.single('cv'), async (req
         university,
         degreeYear,
         positionTitle: positionTitle || 'Research Intern',
+        savedToDb,
         coverNote,
         github,
         linkedin,
@@ -257,7 +285,8 @@ applicationsRouter.post('/', applicationLimiter, upload.single('cv'), async (req
             }
           : undefined,
       })
-      if (savedToDb && emailResult?.sent && mongoose.Types.ObjectId.isValid(applicationId)) {
+      adminNotified = emailResult.sent
+      if (savedToDb && adminNotified && mongoose.Types.ObjectId.isValid(applicationId)) {
         await ApplicationModel.findByIdAndUpdate(applicationId, { $set: { emailSent: true } }).catch(
           () => {},
         )
@@ -266,9 +295,13 @@ applicationsRouter.post('/', applicationLimiter, upload.single('cv'), async (req
       console.error('⚠️ Failed to dispatch application notification email:', emailErr)
     }
 
+    if (!savedToDb && !adminNotified) {
+      throw new HttpError(503, 'We could not save your application. Please try again shortly.')
+    }
+
     res.status(201).json({
       success: true,
-      message: 'Application successfully received by the AIR Lab committee!',
+      message: RECEIVED_MESSAGE,
       id: applicationId,
     })
   } catch (err) {
@@ -279,7 +312,9 @@ applicationsRouter.post('/', applicationLimiter, upload.single('cv'), async (req
 // Protected Admin endpoints
 applicationsRouter.get('/admin', requireAdmin, async (_req, res, next) => {
   try {
+    // cv.key can hold a whole base64 PDF; the panel downloads it from /admin/:id/cv instead.
     const applications = await ApplicationModel.find()
+      .select('-cv.key')
       .populate('position', 'title track')
       .sort({ createdAt: -1 })
       .maxTimeMS(10000)
@@ -290,7 +325,7 @@ applicationsRouter.get('/admin', requireAdmin, async (_req, res, next) => {
   }
 })
 
-// Fallback streaming endpoint for any application CV
+// Streams an application CV, whether stored inline or in media_blobs
 applicationsRouter.get('/admin/:id/cv', requireAdmin, async (req, res, next) => {
   try {
     const id = String(req.params.id)
@@ -301,21 +336,29 @@ applicationsRouter.get('/admin/:id/cv', requireAdmin, async (req, res, next) => 
     if (!app?.cv?.key || app.cv.key === 'none') {
       throw new HttpError(404, 'CV not found')
     }
-    if (app.cv.key.startsWith('/api/media/blob/')) {
-      res.redirect(app.cv.key)
-      return
+
+    let mime: string
+    let content: Buffer
+    const [blobId] = extractBlobIdsFromDoc(app.cv.key)
+    if (blobId) {
+      const blob = await MediaBlobModel.findById(blobId).maxTimeMS(10000).lean()
+      if (!blob?.data || !isAllowedMediaMime(blob.mimeType)) {
+        throw new HttpError(404, 'CV not found')
+      }
+      mime = blob.mimeType
+      content = mediaBlobBuffer(blob.data)
+    } else {
+      const match = /^data:(application\/pdf);base64,(.*)$/s.exec(app.cv.key)
+      if (!match) {
+        throw new HttpError(404, 'CV not found')
+      }
+      mime = match[1]
+      content = Buffer.from(match[2], 'base64')
     }
-    const match = /^data:(application\/pdf);base64,(.*)$/s.exec(app.cv.key)
-    if (!match) {
-      throw new HttpError(404, 'CV not found')
-    }
-    const [, mime, b64] = match
-    res.set({
-      'Content-Type': mime,
-      'X-Content-Type-Options': 'nosniff',
-      'Content-Disposition': `attachment; filename="${encodeURIComponent(app.cv.originalName || 'resume.pdf')}"`,
-    })
-    res.send(Buffer.from(b64, 'base64'))
+
+    res.attachment(app.cv.originalName || 'resume.pdf')
+    res.set({ 'Content-Type': mime, 'X-Content-Type-Options': 'nosniff' })
+    res.send(content)
   } catch (err) {
     next(err)
   }
@@ -339,7 +382,7 @@ applicationsRouter.patch('/admin/:id/status', requireAdmin, async (req, res, nex
       id,
       { $set: update },
       { new: true, runValidators: true },
-    )
+    ).select('-cv.key')
     if (!app) throw new HttpError(404, 'Application not found')
     res.json(app)
   } catch (err) {
