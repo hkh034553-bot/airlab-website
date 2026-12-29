@@ -7,7 +7,8 @@
 const LIVE_SITE = 'https://airlab-website-peach.vercel.app'
 const READABLE = /^(?!.*\.\.)\/api\/(content|media|settings\/vacancy|positions)(\/[\w.-]+)*\/?(\?|$)/
 
-export const isPreview = process.env.VERCEL_ENV === 'preview'
+// SITE_PREVIEW marks a public copy for review that runs as a project of its own.
+export const isPreview = process.env.VERCEL_ENV === 'preview' || process.env.SITE_PREVIEW === '1'
 
 export async function previewHandler(req: any, res: any): Promise<void> {
   const url = String(req.url ?? '')
