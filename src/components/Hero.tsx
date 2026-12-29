@@ -13,7 +13,6 @@ const QUESTION = 'What do the people of Pakistan need?'.split(' ')
 export default function Hero() {
   const { items: projects } = useProjects()
   const [active, setActive] = useState<NeedKey>(NEEDS[0].key)
-  const [playing, setPlaying] = useState(motionOK)
   const introDone = useIntroDone()
   const [held, setHeld] = useState(false)
   const figureRef = useRef<HTMLDivElement>(null)
@@ -26,7 +25,7 @@ export default function Hero() {
   const next = needs.length > 1 ? needs[(index + 1) % needs.length].key : undefined
 
   useEffect(() => {
-    if (!playing || held || !introDone || !next || !figureRef.current) return
+    if (!motionOK() || held || !introDone || !next || !figureRef.current) return
     let timer = 0
     let onScreen = true
     const schedule = () => {
@@ -44,7 +43,7 @@ export default function Hero() {
       observer.disconnect()
       document.removeEventListener('visibilitychange', schedule)
     }
-  }, [playing, held, next, introDone])
+  }, [held, next, introDone])
 
   return (
     <section className="hero on-deep field" data-deep-top>
@@ -68,17 +67,11 @@ export default function Hero() {
                   key={n.key}
                   type="button"
                   aria-pressed={n.key === need.key}
-                  onClick={() => {
-                    setActive(n.key)
-                    setPlaying(false)
-                  }}
+                  onClick={() => setActive(n.key)}
                 >
                   {n.label}
                 </button>
               ))}
-              <button type="button" className="pause" onClick={() => setPlaying((p) => !p)}>
-                {playing ? 'Pause' : 'Play'}
-              </button>
             </div>
             {/* Hold the word while its link is in use, so the link never changes under the pointer or focus. */}
             <p
@@ -99,7 +92,7 @@ export default function Hero() {
           </div>
         )}
       </div>
-      <PhotoStrip playing={playing && introDone} />
+      <PhotoStrip playing={introDone && motionOK()} />
     </section>
   )
 }

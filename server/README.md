@@ -40,8 +40,13 @@ The seed scripts need one JSON file per collection in `src/data`. Those files we
 | GET | `/api/content/:slug` | Published items of a collection |
 | GET | `/api/content/:slug/:id` | Single item by public `id` |
 | GET | `/api/positions` | Open vacancies |
+| POST | `/api/sheet` | Updates from the lab's Google Sheet; needs `SHEET_SECRET` |
 
 Collection slugs: `team`, `previous-interns`, `projects`, `publications`, `grants`, `sponsors`, `gallery`, `performers`, `blogs`.
+
+## Google Sheet
+
+The lab keeps its team and project data in a Google Sheet. `sheets-extension/Code.gs` adds an "Update website" button to it, which lists the changes and asks before making any. The setup steps are at the top of that file. Updates only add and change records: nothing is deleted, empty and "NA" cells are ignored, and pictures are still uploaded in the admin panel. The code is in `src/services/sheetSync.ts`.
 
 ## Structure
 

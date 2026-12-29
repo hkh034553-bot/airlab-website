@@ -13,13 +13,8 @@ function Viewer({ album, start, onClose }: { album: Album; start: number; onClos
 
   useEffect(() => {
     ref.current?.showModal()
-    const { overflow } = document.body.style
-    document.body.style.overflow = 'hidden'
     pauseScroll(true)
-    return () => {
-      document.body.style.overflow = overflow
-      pauseScroll(false)
-    }
+    return () => pauseScroll(false)
   }, [])
 
   return (

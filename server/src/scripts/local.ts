@@ -21,6 +21,7 @@ const DATA = path.join(ROOT, '.data')
 const DB_PATH = path.join(DATA, 'db')
 const LOGIN_FILE = path.join(DATA, 'admin-login.txt')
 const SECRET_FILE = path.join(DATA, 'jwt-secret.txt')
+const SHEET_SECRET_FILE = path.join(DATA, 'sheet-secret.txt')
 const API_PORT = 5195
 
 // Say so before starting anything, rather than failing halfway through.
@@ -36,7 +37,7 @@ for (const port of [5190, API_PORT, 27190]) {
 }
 
 fs.mkdirSync(DB_PATH, { recursive: true })
-if (!fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(48).toString('hex'))
+for (const file of [SECRET_FILE, SHEET_SECRET_FILE]) if (!fs.existsSync(file)) fs.writeFileSync(file, crypto.randomBytes(48).toString('hex'))
 
 if (!fs.existsSync(path.join(DATA, 'mongodb'))) console.log('Downloading MongoDB (first run only)...')
 const mongod = await MongoMemoryServer.create({
@@ -50,6 +51,7 @@ Object.assign(process.env, {
   PORT: String(API_PORT),
   MONGO_URI: 'mongodb://127.0.0.1:27190/airlab',
   JWT_SECRET: fs.readFileSync(SECRET_FILE, 'utf8').trim(),
+  SHEET_SECRET: fs.readFileSync(SHEET_SECRET_FILE, 'utf8').trim(),
   CORS_ORIGINS: 'http://localhost:5190',
   SMTP_USER: '',
   SMTP_PASS: '',

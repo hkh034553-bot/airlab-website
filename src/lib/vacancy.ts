@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-/** Whether applications are open, managed in the admin panel. The ribbon fields are kept for the API. */
+/** Whether applications are open, and the text of the banner above the header. Managed in the admin panel. */
 export interface VacancySettings {
   status: 'Open' | 'Closed'
   badge: string
@@ -39,11 +39,20 @@ function normalizeVacancyCopy(data: Partial<VacancySettings> | null | undefined)
 // Shared cache with ability to invalidate when updated via Admin Panel
 let cache: VacancySettings | null = null
 let inflight: Promise<VacancySettings> | null = null
+const listeners = new Set<(settings: VacancySettings) => void>()
 
 export function invalidateVacancyCache(nextSettings?: VacancySettings) {
   cache = nextSettings ? normalizeVacancyCopy(nextSettings) : null
   inflight = null
+  announce()
 }
+
+/** The banner stays on the page, so it has to hear about a later answer or a change made in the admin panel. */
+function announce() {
+  if (cache) for (const listener of listeners) listener(cache)
+}
+
+export const vacancyLoaded = () => cache !== null
 
 async function loadVacancySettings(): Promise<VacancySettings> {
   if (cache) return cache
@@ -53,7 +62,11 @@ async function loadVacancySettings(): Promise<VacancySettings> {
       if (!r.ok) throw new Error(`Vacancy settings returned ${r.status}`)
       return r.json()
     })
-    .then((data) => (cache = normalizeVacancyCopy(data)))
+    .then((data) => {
+      cache = normalizeVacancyCopy(data)
+      announce()
+      return cache
+    })
     .finally(() => {
       inflight = null
     })
@@ -71,8 +84,10 @@ export function useVacancySettings() {
       (s) => active && setSettings(s),
       () => active && setFailed(true),
     )
+    listeners.add(setSettings)
     return () => {
       active = false
+      listeners.delete(setSettings)
     }
   }, [])
 

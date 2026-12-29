@@ -13,6 +13,7 @@ import { authRouter } from './routes/auth.js'
 import { applicationsRouter } from './routes/applications.js'
 import { adminCrudRouter } from './routes/admin.js'
 import { settingsRouter } from './routes/settings.js'
+import { sheetRouter } from './routes/sheet.js'
 import { verifyAdminFromCookie } from './middleware/auth.js'
 import { errorHandler, notFound } from './middleware/errors.js'
 
@@ -106,6 +107,7 @@ export function createApp() {
   app.use('/api/positions', positionsRouter)
   app.use('/api/applications', applicationsRouter)
   app.use('/api/settings', settingsRouter)
+  app.use('/api/sheet', sheetRouter)
 
   app.use('/api', notFound)
   app.use(errorHandler)

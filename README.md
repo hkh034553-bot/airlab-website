@@ -28,5 +28,8 @@ Nothing done under `npm run dev` reaches the live site. See `server/README.md` f
 | `src/content/dots.json` | The dot artwork, built by `node scripts/build-dots.mjs` |
 | `src/lib/motion.ts` | Reveals, scroll progress, smooth scrolling and the logo intro |
 | `src/components/PhotoStrip.tsx` | The lab photo slideshow in the hero |
+| `src/components/Ribbon.tsx` | The announcement banner above the header; its text is set in the admin panel |
+| `src/components/ApplyForm.tsx` | The application form, as a dialog and at `/apply` |
+| `sheets-extension/Code.gs` | The "Update website" button for the lab's Google Sheet |
 
 Visitors who ask their device for reduced motion get a still version of every page.

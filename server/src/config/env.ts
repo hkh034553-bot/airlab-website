@@ -36,6 +36,8 @@ const EnvSchema = z.object({
   UPSTASH_REDIS_REST_URL: z.string().optional().default(''),
   UPSTASH_REDIS_REST_TOKEN: z.string().optional().default(''),
   TURNSTILE_SECRET_KEY: z.string().optional().default(''),
+  /** Lets the lab's Google Sheet update the website. Ignored unless it has 32 characters or more. */
+  SHEET_SECRET: z.string().optional().default(''),
 })
 
 const parsed = EnvSchema.safeParse(process.env)

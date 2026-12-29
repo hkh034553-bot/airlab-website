@@ -1013,7 +1013,7 @@ export default function AdminDashboard() {
   // --- DASHBOARD NAVIGATION ITEMS ---
   const navTabs = [
     { id: 'applications', label: 'Intern Applications', icon: ClipboardList },
-    { id: 'vacancy-settings', label: 'Applications Open/Closed', icon: Settings },
+    { id: 'vacancy-settings', label: 'Applications & Banner', icon: Settings },
     { id: 'team', label: 'Faculty & Team', icon: Users },
     { id: 'previous-interns', label: 'Past Interns', icon: GraduationCap },
     { id: 'performers', label: 'Performer of Month', icon: Medal },
@@ -1179,6 +1179,30 @@ export default function AdminDashboard() {
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                Banner Label (Top of Every Page)
+              </label>
+              <input
+                type="text"
+                value={vacancySettings.ribbonLabel}
+                onChange={e => setVacancySettings({ ...vacancySettings, ribbonLabel: e.target.value })}
+                className="w-full px-3.5 h-10 rounded border border-[var(--border-hairline)] bg-[var(--bg-page)] text-xs font-medium"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                Banner Text (Shown When Applications Are Open)
+              </label>
+              <input
+                type="text"
+                value={vacancySettings.ribbonText}
+                onChange={e => setVacancySettings({ ...vacancySettings, ribbonText: e.target.value })}
+                className="w-full px-3.5 h-10 rounded border border-[var(--border-hairline)] bg-[var(--bg-page)] text-xs font-medium"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
                 Closed Notice Message (Shown When Applications Are Closed)
               </label>
               <textarea
@@ -1339,6 +1363,7 @@ export default function AdminDashboard() {
                       <span><strong>Phone:</strong> {app.phone}</span>
                       {app.rollNo && <span><strong>Roll No:</strong> {app.rollNo}</span>}
                       <span><strong>Level:</strong> {app.degreeYear}</span>
+                      {app.department && <span><strong>Department:</strong> {app.department}</span>}
                       {safeHref(app.github) && (
                         <a
                           href={safeHref(app.github)}

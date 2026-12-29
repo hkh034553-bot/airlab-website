@@ -3,8 +3,10 @@ import { Link, Outlet, useLocation, type NavigationType } from 'react-router-dom
 import { CONTACT } from '../content/site'
 import { WORDMARK_DOTS, wordmarkShape } from '../lib/dots'
 import { glideTo, jumpTo, startSmoothScroll } from '../lib/motion'
+import ApplyDialog from './ApplyDialog'
 import DotMorph from './DotMorph'
 import Header from './Header'
+import Ribbon from './Ribbon'
 
 const FOOTER_LINKS = [
   ['/about', 'About'],
@@ -95,9 +97,28 @@ export default function Layout({ navigation }: { navigation: NavigationType }) {
     return () => window.removeEventListener('pointermove', light)
   }, [])
 
+  // Every link to the form opens it over the current page. /apply itself still works as a page.
+  const [applying, setApplying] = useState(false)
+  useEffect(() => {
+    setApplying(false)
+    if (pathname === '/apply' || isAdmin) return
+    const intercept = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.('a[href="#/apply"]')
+      if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      // The phone menu closes behind the form, so focus must return to its button, not to a hidden link.
+      if (link.closest('#nav')) document.querySelector<HTMLElement>('.menu-btn')?.focus()
+      setApplying(true)
+    }
+    // Before React's own handler, which leaves a link alone once its default action is cancelled.
+    document.addEventListener('click', intercept, true)
+    return () => document.removeEventListener('click', intercept, true)
+  }, [pathname, isAdmin])
+
   return (
     <>
       <button type="button" className="btn skip" onClick={() => mainRef.current?.focus()}>Skip to content</button>
+      {!isAdmin && <Ribbon />}
       <Header pathname={pathname} overDeep={overDeep} />
 
       <main ref={mainRef} tabIndex={-1}>
@@ -125,6 +146,7 @@ export default function Layout({ navigation }: { navigation: NavigationType }) {
           </div>
         )}
       </footer>
+      {!isAdmin && pathname !== '/apply' && <ApplyDialog open={applying} onClose={() => setApplying(false)} />}
     </>
   )
 }

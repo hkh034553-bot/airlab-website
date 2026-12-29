@@ -1,5 +1,5 @@
 import type { GalleryItem, GalleryPhoto, Grant, PerformerItem, ProjectItem, PublicationItem, TeamMemberData } from '../types/data'
-import { GALLERY_TITLES, MISSING_PROJECTS, PROJECT_FIXES, TEXT_FIXES } from './corrections'
+import { FOCUS_FIXES, GALLERY_TITLES, MISSING_PROJECTS, PROJECT_FIXES, TEXT_FIXES } from './corrections'
 import { AREAS, type AreaKey } from './site'
 
 export interface Project {
@@ -67,7 +67,6 @@ export function normalizeProjects(items: ProjectItem[]): Project[] {
     const title = swap(clean(raw.title))
     const [name, subtitle] = splitTitle(title)
     const stored = (raw.teamMembers ?? []).map(withoutRollNumber).filter(Boolean)
-    const period = formatPeriod(raw.startDate || raw.timeTaken)
     const areas = AREAS.filter((a) => raw.areas?.some((x) => x === a.key || x.toLowerCase() === a.name.toLowerCase())).map((a) => a.key)
     const project: Project = {
       id: String(raw.id),
@@ -77,7 +76,7 @@ export function normalizeProjects(items: ProjectItem[]): Project[] {
       category: clean(raw.category),
       ongoing: raw.status !== 'Finished',
       description: swap(clean(raw.description)),
-      period: fix?.period?.[0] === period ? fix.period[1] : period,
+      period: formatPeriod(raw.startDate || raw.timeTaken),
       cover: fix?.cover && raw.coverImage === fix.cover[0] ? fix.cover[1] : imageUrl(raw.coverImage),
       supervisor: clean(raw.pi) || fix?.supervisor,
       coSupervisor: fix?.coSupervisor,
@@ -110,6 +109,11 @@ export const normalizeGrants = (items: Grant[]) =>
     url: g.url,
   }))
 
+const focusOf = (value?: string) => {
+  const text = clean(value).replace(/[,\s]+$/, '')
+  return FOCUS_FIXES[text] ?? text
+}
+
 export interface Member {
   id: string
   name: string
@@ -133,7 +137,7 @@ export function normalizeTeam(items: TeamMemberData[]): Member[] {
       role: clean(m.role).replace(/^(faculty member|research intern)$/i, ''),
       group: m.category,
       image: imageUrl(m.image),
-      focus: clean(m.researchFocus).replace(/[,\s]+$/, ''),
+      focus: focusOf(m.researchFocus),
       email: m.category === 'Faculty' ? clean(m.email) : undefined,
       linkedin: m.linkedin,
       // These pages do not exist on the NED site (all 404). Remove this check once the links are cleared in the admin panel.
@@ -208,7 +212,7 @@ export const normalizePerformers = (items: PerformerItem[]) =>
       people: (p.coAwardees?.length ? p.coAwardees : [p]).map((c) => ({
         id: String(c.id),
         name: clean(c.name),
-        focus: clean(c.researchFocus),
+        focus: focusOf(c.researchFocus),
         linkedin: c.linkedin,
         image: imageUrl(c.avatar),
       })),
