@@ -198,7 +198,11 @@
   .hero h1 { font-size: clamp(2.375rem, min(4.4vw, 7.6svh), 4.25rem); }
   /* As wide as fits above the photos: 12.75rem is the row of words and the project below it. */
   .hero .dots { max-width: clamp(16rem, 56svh, 34rem); margin-inline: auto; }
-  .hero h1 small { display: block; margin-bottom: 0.6em; font-size: 0.42em; font-weight: 450; line-height: 1.35; letter-spacing: -0.01em; color: var(--on-deep-muted); }
+  .hero-words { display: grid; overflow: clip; padding-bottom: 0.2em; margin-bottom: -0.2em; font-style: normal; color: #c391ff; }
+  .hero-words b { grid-area: 1 / 1; font-weight: inherit; white-space: nowrap; transform: translateY(125%); visibility: hidden; }
+  .hero-words b[data-state='now'] { transform: none; visibility: visible; transition: transform 0.9s var(--out); }
+  .hero-words b[data-state='past'] { transform: translateY(-125%); transition: transform 0.9s var(--out), visibility 0s 0.9s; }
+  .motion[data-hold] .hero-words b { transform: translateY(125%); }
   .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: clamp(1.75rem, 5svh, 3rem); }
   .needs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.75rem; margin-top: clamp(1.25rem, 4svh, 2.5rem); border-top: 1px solid rgb(255 255 255 / 0.2); }
   .needs button { position: relative; min-height: 2.75rem; padding: 0.625rem 0; font-weight: 500; color: var(--on-deep-muted); cursor: pointer; transition: color 0.2s; }
@@ -456,9 +460,9 @@
   .motion .rise > span > span { transform: translateY(115%) rotate(4deg); transform-origin: 0 100%; transition: transform 0.95s var(--out) calc(var(--i) * 0.055s); }
   .motion:not([data-hold]) .rise[data-in] > span > span { transform: none; }
   .lines .rise > span { display: block; }
-  .motion .page-intro, .motion .hero-actions, .motion .hero h1 small { opacity: 0; transform: translateY(1rem); transition: opacity 0.6s 0.25s, transform 0.9s var(--out) 0.25s; }
-  .motion:not([data-hold]) :is(.page-intro, .hero-actions, .hero h1 small) { opacity: 1; transform: none; }
-  @starting-style { .motion:not([data-hold]) :is(.page-intro, .hero-actions, .hero h1 small) { opacity: 0; transform: translateY(1rem); } }
+  .motion .page-intro, .motion .hero-actions { opacity: 0; transform: translateY(1rem); transition: opacity 0.6s 0.25s, transform 0.9s var(--out) 0.25s; }
+  .motion:not([data-hold]) :is(.page-intro, .hero-actions) { opacity: 1; transform: none; }
+  @starting-style { .motion:not([data-hold]) :is(.page-intro, .hero-actions) { opacity: 0; transform: translateY(1rem); } }
 
   /* Photos open through a grid of growing dots, like a halftone print. */
   .motion .halftone:not([data-done]) { --dot-r: 0px; -webkit-mask: radial-gradient(circle at center, #000 calc(var(--dot-r) - 0.6px), transparent var(--dot-r)) center / 14px 14px; mask: radial-gradient(circle at center, #000 calc(var(--dot-r) - 0.6px), transparent var(--dot-r)) center / 14px 14px; transition: --dot-r 1.1s cubic-bezier(0.45, 0, 0.3, 1) 0.1s; }
@@ -492,7 +496,7 @@
 :root { view-transition-name: none; }
 ::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
 
-@media print { .motion :is(.rise > span > span, .page-intro, .hero-actions, .hero h1 small) { transform: none !important; opacity: 1 !important; } .motion .halftone { -webkit-mask: none !important; mask: none !important; } }
+@media print { .motion :is(.rise > span > span, .page-intro, .hero-actions) { transform: none !important; opacity: 1 !important; } .motion .halftone { -webkit-mask: none !important; mask: none !important; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }

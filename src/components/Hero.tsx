@@ -8,7 +8,9 @@ import DotMorph from './DotMorph'
 import PhotoStrip from './PhotoStrip'
 
 const HOLD = 4000
-const QUESTION = 'What do the people of Pakistan need?'.split(' ')
+const HEADLINE = 'Where Intelligence Meets'.split(' ')
+/** The headline's last word, changing together with the project beside it. */
+const WORDS = ['Engineering.', 'Creativity.', 'Innovation.', 'Discovery.', 'Impact.']
 
 export default function Hero() {
   const { items: projects } = useProjects()
@@ -49,12 +51,17 @@ export default function Hero() {
     <section className="hero on-deep field" data-deep-top>
       <div className="wrap">
         <div>
-          <h1 ref={reveal} className="rise">
-            <small>Every project begins with one question:</small>{' '}
-            {QUESTION.map((word, i) => <Fragment key={i}><span><span style={{ '--i': i + 1 } as CSSProperties}>{word}</span></span>{' '}</Fragment>)}
+          <h1 ref={reveal} className="rise" aria-label={`Where Intelligence Meets ${WORDS.join(' ')}`}>
+            {HEADLINE.map((word, i) => <Fragment key={i}><span><span style={{ '--i': i + 1 } as CSSProperties}>{word}</span></span>{' '}</Fragment>)}
+            <em className="hero-words">
+              {WORDS.map((word, i) => {
+                const now = index % WORDS.length
+                return <b key={word} data-state={i === now ? 'now' : i === (now + WORDS.length - 1) % WORDS.length ? 'past' : undefined}>{word}</b>
+              })}
+            </em>
           </h1>
           <div className="hero-actions">
-            <Link className="btn btn-light" to="/projects">Our projects</Link>
+            <Link className="btn btn-light" to="/projects">Explore projects</Link>
             <Link className="btn btn-line" to="/about">About the lab</Link>
           </div>
         </div>
