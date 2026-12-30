@@ -50,8 +50,9 @@ export default function DotMorph({ shape, count, label, className = '', scatter,
     let ready = false
     let frame = 0
     let spread = 0
-    const pointer = { x: 0, y: 0, pull: 0, inside: false }
-    const reach = Math.min(cols, rows) * 0.18
+    // toX and toY are where the mouse is; x and y glide after it.
+    const pointer = { x: 0, y: 0, toX: 0, toY: 0, pull: 0, inside: false }
+    let reach = 0
 
     const draw = (time: number) => {
       frame = 0
@@ -60,7 +61,9 @@ export default function DotMorph({ shape, count, label, className = '', scatter,
       if (!shown || !canvas.width) return
       const elapsed = time - startedAt
       const moving = elapsed < TRAVEL + STAGGER
-      pointer.pull += ((pointer.inside ? 1 : 0) - pointer.pull) * 0.14
+      pointer.pull += ((pointer.inside ? 1 : 0) - pointer.pull) * 0.08
+      pointer.x += (pointer.toX - pointer.x) * 0.18
+      pointer.y += (pointer.toY - pointer.y) * 0.18
 
       ctx.setTransform(cell, 0, 0, cell, cell / 2, cell / 2)
       ctx.fillStyle = ink
@@ -84,11 +87,12 @@ export default function DotMorph({ shape, count, label, className = '', scatter,
         if (pointer.pull > 0.01) {
           const dx = x - pointer.x
           const dy = y - pointer.y
-          const d = Math.hypot(dx, dy) || 1
-          if (d < reach) {
-            const push = (1 - d / reach) ** 2 * reach * 0.45 * pointer.pull
-            x += (dx / d) * push
-            y += (dy / d) * push
+          const near = 1 - (dx * dx + dy * dy) / (reach * reach)
+          if (near > 0) {
+            // A soft swell: nothing at the centre or the edge, so no hole opens and no dots pile up.
+            const push = near * near * 0.6 * pointer.pull
+            x += dx * push
+            y += dy * push
           }
         }
         const r = now[k + 2]
@@ -141,6 +145,7 @@ export default function DotMorph({ shape, count, label, className = '', scatter,
       canvas.width = Math.round(canvas.clientWidth * ratio)
       canvas.height = Math.round(canvas.clientHeight * ratio)
       cell = canvas.width / cols
+      reach = Math.min(cols, rows) * 0.18 + (12 * ratio) / cell
       const wash = ctx.createLinearGradient(0, 0, cols, rows)
       wash.addColorStop(0.1, inks[0])
       wash.addColorStop(0.95, inks[1] || inks[0])
@@ -160,8 +165,12 @@ export default function DotMorph({ shape, count, label, className = '', scatter,
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || !motionOK()) return
       const box = canvas.getBoundingClientRect()
-      pointer.x = ((e.clientX - box.left) / box.width) * cols
-      pointer.y = ((e.clientY - box.top) / box.height) * rows
+      pointer.toX = ((e.clientX - box.left) / box.width) * cols
+      pointer.toY = ((e.clientY - box.top) / box.height) * rows
+      if (pointer.pull < 0.01) {
+        pointer.x = pointer.toX
+        pointer.y = pointer.toY
+      }
       pointer.inside = true
       request()
     }
