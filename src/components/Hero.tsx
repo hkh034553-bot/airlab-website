@@ -7,7 +7,7 @@ import { motionOK, reveal, useIntroDone } from '../lib/motion'
 import DotMorph from './DotMorph'
 import PhotoStrip from './PhotoStrip'
 
-const HOLD = 5200
+const HOLD = 4000
 const QUESTION = 'What do the people of Pakistan need?'.split(' ')
 
 export default function Hero() {

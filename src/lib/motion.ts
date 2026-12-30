@@ -50,7 +50,7 @@ export const revealImage = (img: HTMLImageElement | null) => {
 
 /* ---------- Scroll progress: one listener for every scroll-driven element ---------- */
 
-type Track = 'enter' | 'leave' | 'pinned'
+type Track = 'enter' | 'leave'
 const tracked = new Map<Element, { track: Track; update: (p: number) => void; last: number }>()
 let queued = 0
 
@@ -61,8 +61,7 @@ const measure = () => {
     const { top, height } = el.getBoundingClientRect()
     const raw =
       item.track === 'enter' ? (view - top) / Math.min(height + view * 0.35, view * 0.95) // first seen → comfortably in view
-      : item.track === 'leave' ? -top / height // top edge at the top → scrolled past
-      : -top / Math.max(1, height - view) // start → end of a tall section with sticky content
+      : -top / height // top edge at the top → scrolled past
     const p = Math.min(1, Math.max(0, raw))
     if (p === item.last) continue
     item.last = p

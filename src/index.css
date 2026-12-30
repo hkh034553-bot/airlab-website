@@ -192,35 +192,36 @@
 
   /* Hero */
   /* The dot art above and the lab photos below share the first screen. */
-  .hero { --strip: clamp(9.5rem, 32svh, 23rem); display: grid; grid-template-rows: 1fr auto; min-height: min(calc(100svh - var(--header) - var(--ribbon)), 64rem); overflow: clip; }
-  .hero > .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(2rem, 4vw, 4.5rem); padding-block: clamp(1rem, 2.6svh, 2.5rem) clamp(0.75rem, 1.6svh, 1.5rem); }
-  .hero h1 { font-size: clamp(2.375rem, min(5vw, 7.9svh), 4.5rem); }
+  /* The words have the first screen to themselves, with the photos just coming into view below. */
+  .hero { --strip: clamp(13rem, 42svh, 27rem); overflow: clip; }
+  .hero > .wrap { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); align-items: center; gap: clamp(3rem, 5vw, 5rem); min-height: min(calc(100svh - var(--header) - var(--ribbon) - 15svh), 52rem); padding-block: clamp(2.5rem, 7svh, 5.5rem); }
+  .hero h1 { font-size: clamp(2.375rem, min(4.4vw, 7.6svh), 4.25rem); }
   /* As wide as fits above the photos: 12.75rem is the row of words and the project below it. */
-  .hero .dots { max-width: max(17rem, calc((100svh - var(--header) - var(--ribbon) - var(--strip) - 12.75rem) * 1.6)); margin-inline: auto; }
+  .hero .dots { max-width: clamp(16rem, 56svh, 34rem); margin-inline: auto; }
   .hero h1 small { display: block; margin-bottom: 0.6em; font-size: 0.42em; font-weight: 450; line-height: 1.35; letter-spacing: -0.01em; color: var(--on-deep-muted); }
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: clamp(1.25rem, 3svh, 2.5rem); }
-  .needs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; margin-top: 1rem; border-top: 1px solid rgb(255 255 255 / 0.2); }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: clamp(1.75rem, 5svh, 3rem); }
+  .needs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.75rem; margin-top: clamp(1.25rem, 4svh, 2.5rem); border-top: 1px solid rgb(255 255 255 / 0.2); }
   .needs button { position: relative; min-height: 2.75rem; padding: 0.625rem 0; font-weight: 500; color: var(--on-deep-muted); cursor: pointer; transition: color 0.2s; }
   .needs button:hover { color: #fff; }
   .needs button[aria-pressed]::before { content: ''; position: absolute; inset: -1px 0 auto; height: 3px; background: #b57dff; transform: scaleX(0); transform-origin: right; transition: transform 0.5s var(--out); }
   .needs button[aria-pressed='true'] { color: #fff; font-weight: 650; }
   .needs button[aria-pressed='true']::before { transform: none; }
-  .answer { display: grid; min-height: 3.6em; margin-top: 0.5rem; }
+  .answer { display: grid; min-height: 3.6em; margin-top: 0.875rem; }
   .answer > span { display: block; grid-area: 1 / 1; transition: opacity 0.4s, transform 0.6s var(--out); }
   .answer > span[data-active='false'] { visibility: hidden; opacity: 0; transform: translateY(0.75rem); transition: none; }
   .answer .link { font-size: 1.1875rem; font-weight: 650; }
   .answer span span { display: block; color: var(--on-deep-muted); }
   @media (max-width: 55.99rem) {
-    .hero { --strip: clamp(9.5rem, 21svh, 15rem); }
-    .hero > .wrap { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 1rem; }
+    .hero { --strip: clamp(10.5rem, 26svh, 17rem); }
+    .hero > .wrap { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 2.5rem; min-height: 0; padding-block: 2.5rem 3rem; }
     .hero .dots { max-width: min(88%, 42svh); }
     .needs button { font-size: clamp(0.9375rem, 4.1vw, 1.0625rem); }
-    .needs { margin-top: 0.5rem; }
+    .needs { margin-top: 1.25rem; }
     .answer { min-height: 0; }
     .needs { column-gap: clamp(0.75rem, 3.6vw, 1.5rem); }
   }
 
-  .strip { display: block; height: var(--strip); margin-bottom: clamp(0.75rem, 2svh, 1.5rem); -webkit-user-select: none; user-select: none; }
+  .strip { display: block; height: var(--strip); margin-bottom: clamp(2.5rem, 8svh, 5rem); -webkit-user-select: none; user-select: none; }
   .strip-view { position: relative; display: block; height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
   /* The length is !important because reduced motion shortens every animation, which would pile the photos up. */
   .strip-photo { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; animation-duration: var(--loop) !important; animation-play-state: paused !important; }
@@ -243,7 +244,7 @@
   .motion .statement h2 span:nth-child(2) { --s: -1; }
   .statement h2 span { color: var(--violet); }
 
-  /* Research areas: stays in place while scrolling steps through the pictures */
+  /* Research areas: pointing at one changes the picture */
   .scene-stage { padding-block: var(--section); }
   .scene-stage > .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: clamp(1.25rem, 5vw, 5rem); }
   .scene-list { margin-top: clamp(1.25rem, 3vw, 2.5rem); }
@@ -260,13 +261,6 @@
     .scene-picture { order: -1; }
     .scene-picture .dots { max-width: min(15rem, 32svh); }
   }
-  @media (min-height: 36rem) {
-    .motion .scene { height: calc(100svh + var(--steps) * 42svh); }
-    .motion .scene-stage { position: sticky; top: 0; display: grid; align-items: center; height: 100svh; padding-block: calc(var(--header) + 0.75rem) 1rem; overflow: clip; }
-  }
-
-  /* On phones the picture gives way, so the last area always fits: the rest needs about 31rem. */
-  @media (max-width: 55.99rem) and (min-height: 36rem) { .motion .scene-picture .dots { max-width: min(15rem, 32svh, calc(100svh - 31rem)); } }
 
   /* Projects as a list, with the picture following the pointer */
   .index li { position: relative; }

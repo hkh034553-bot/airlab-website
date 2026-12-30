@@ -2,8 +2,6 @@ import { useEffect, useRef } from 'react'
 import { clamp01, ease, radius, type Shape } from '../lib/dots'
 import { afterIntro, introPending, motionOK, onProgress } from '../lib/motion'
 
-const TRAVEL = 900
-const STAGGER = 480
 
 interface Props {
   shape: Shape
@@ -13,6 +11,8 @@ interface Props {
   className?: string
   /** Let the dots drift apart as this section scrolls away. */
   scatter?: boolean
+  /** Rearrange faster, for shapes that answer the pointer. */
+  quick?: boolean
   /** The logo intro lands on this canvas, so start from the finished shape. */
   afterLogo?: boolean
 }
@@ -21,7 +21,9 @@ interface Props {
  * Draws a shape from dots and rearranges the same dots into the next shape.
  * It only draws while something is moving, so it costs nothing at rest.
  */
-export default function DotMorph({ shape, count, label, className = '', scatter, afterLogo }: Props) {
+export default function DotMorph({ shape, count, label, className = '', scatter, quick, afterLogo }: Props) {
+  const TRAVEL = quick ? 520 : 900
+  const STAGGER = quick ? 180 : 480
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const showRef = useRef<(shape: Shape) => void>(() => {})
   const { cols, rows } = shape
@@ -189,7 +191,7 @@ export default function DotMorph({ shape, count, label, className = '', scatter,
       canvas.removeEventListener('pointermove', move)
       canvas.removeEventListener('pointerleave', leave)
     }
-  }, [cols, rows, count, scatter, afterLogo])
+  }, [cols, rows, count, scatter, afterLogo, TRAVEL, STAGGER])
 
   useEffect(() => showRef.current(shape), [shape])
 
